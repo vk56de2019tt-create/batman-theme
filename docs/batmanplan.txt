@@ -1,0 +1,186 @@
+DAT THEME — BATMAN EDITION
+EXHAUSTIVE IMPLEMENTATION PLAN
+
+TARGET
+Create a Batman-themed edition of the existing Dat Theme desktop plugin, using the uploaded Batman/moon artwork as the default Discord background. Keep the existing Dat Theme engine, settings, profile system, safety behavior, and performance characteristics. This is a visual/theme adaptation, not a rewrite.
+
+ASSET SOURCE
+Repository: https://github.com/vk56de2019tt-create/discord-bg
+Asset: batman-moon.webp
+Direct URL:
+https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/batman-moon.webp
+Verified Git blob SHA:
+1c4d6d2b86a42c2b9975e2a9af963643321b58ea
+Approximate size: 11.6 KB
+
+BASELINE
+- Authoritative desktop source: Dat Theme 4.2.1-beta.17.
+- Original source SHA-256: 5283b2ea7386608e7ab50b1e39434a42fcb6232e5d46ed4d19f81cac3bcf29f2.
+- Preserve the original as an immutable reference. All changes belong in a derived Batman edition.
+- Preserve the original version lineage in metadata and give the derivative an unmistakable edition identifier. Do not represent the Batman derivative as an official upstream release.
+- Do not replace or silently remove existing capabilities to make the visual work easier.
+
+DESIGN DIRECTION
+- Main visual: the supplied Batman artwork, with Batman centered against the large white moon and the surrounding black negative space.
+- Overall mood: dark, cinematic, restrained, high-contrast, comic-noir. Avoid turning the interface into a noisy collage or a generic superhero fan page.
+- The image should remain the focal point without making Discord's actual content difficult to read.
+- Use black/charcoal surfaces, controlled cool gray highlights, and restrained moon-white accents. Gold remains the existing fixed text-outline color unless the user explicitly approves changing it.
+- Do not add unrelated Batman logos, copied character art, sound effects, animated particles, or gratuitous motion.
+- Keep the current typography and layout unless a concrete visual defect requires a small change.
+
+PHASE 0 — REPOSITORY AND BASELINE SAFETY
+1. Identify the correct PC Dat Theme repository and confirm the checked-out branch and working tree.
+2. Preserve the current branch state; do not overwrite user work.
+3. Add the verified beta.17 source as a read-only baseline/reference if it is not already present.
+4. Verify the baseline SHA-256 before editing.
+5. Create a dedicated feature branch for the Batman edition.
+6. Record the current file sizes, existing tests, and current wallpaper behavior.
+7. Establish a rollback point: a clean commit from which the Batman work can be reverted.
+PASS: exact baseline is present, hash matches, working tree is understood, and rollback is possible.
+
+PHASE 1 — ASSET INTEGRATION
+1. Use the existing discord-bg repository asset; do not duplicate the image into the plugin source.
+2. Reference the raw GitHub URL above as a normal HTTPS image URL.
+3. Keep the asset path and URL in one clearly named constant so it can be changed without searching through CSS or runtime code.
+4. Do not convert the image to a data URI, base64 string, generated JavaScript string, or inline SVG.
+5. Do not fetch the image during build time and bake it into the output.
+6. Verify the remote response is successful and has an image/WebP content type where the environment exposes it.
+7. Verify the returned image can be decoded by the target Discord/Electron browser.
+8. Consider pinning to a commit-specific raw URL for immutable release builds. If the main-branch URL is used during development, document that changing the asset in discord-bg changes the displayed wallpaper without a plugin update.
+9. Keep a graceful local CSS/SVG fallback for offline use, network errors, rate limits, CSP restrictions, and image decode failures.
+10. Do not introduce a second copy of the wallpaper in another repository unless a real reliability issue requires it.
+PASS: plugin source contains only a short external URL, and the image is fetched as a separate asset.
+
+PHASE 2 — DEFAULT WALLPAPER RUNTIME
+1. Replace the current embedded JPEG data URL as the default wallpaper source with the external Batman WebP URL.
+2. Remove the base64 decoding and Blob/object-URL creation path that existed solely for the embedded JPEG.
+3. Keep the existing wallpaper loading lifecycle rather than creating a parallel loader.
+4. Preserve image load, decode, timeout, cancellation, stale-attempt protection, and runtime-owner checks.
+5. Preserve the current behavior where a failed wallpaper load clears the selected background and lets the built-in SVG fallback render.
+6. Ensure a failed network request does not permanently latch the wallpaper as loaded or prevent a later retry after Discord view restoration.
+7. Ensure the URL is assigned to the existing Image loader and does not bypass existing validation or lifecycle checks.
+8. Ensure disabling the theme and re-enabling it does not leak object URLs, listeners, image objects, or timers.
+9. Keep custom user wallpapers working and retain their precedence/selection semantics. The Batman image is the default, not a forced override of a user's custom choice.
+10. Keep profile import/export and profile assignments intact. Do not silently overwrite saved wallpaper URLs in existing user profiles.
+PASS: Batman loads by default; offline/error fallback works; user-selected wallpapers still work.
+
+PHASE 3 — COMPOSITION AND CROPPING
+1. Inspect the source image dimensions and aspect ratio.
+2. Test the default wallpaper at common desktop viewport sizes and scaling factors.
+3. Use the existing wallpaper position/scale settings rather than adding a second crop engine.
+4. Set the initial crop so Batman and the moon remain visible at the center on standard desktop displays.
+5. Check ultrawide displays, laptop screens, narrow windows, and Discord's resizable layout.
+6. Prevent the subject from being unintentionally hidden behind the guild rail, channel list, message pane, or modal surfaces.
+7. Confirm that the wallpaper does not tile, stretch, or distort.
+8. Prefer cover-style cropping where it preserves the composition; use the existing contain option only where it produces a better result.
+9. Ensure the wallpaper remains fixed/stable during ordinary scrolling unless the user already enables an existing movement option.
+10. Do not add parallax or wallpaper drift by default.
+PASS: composition is recognizable and intentional across supported viewport sizes.
+
+PHASE 4 — COLOR AND SURFACE ADAPTATION
+1. Audit all four built-in profiles and identify the least disruptive way to introduce a Batman profile/preset.
+2. Add a dedicated Batman preset only if the existing profile schema can represent it cleanly without breaking old profiles.
+3. Keep existing presets unchanged.
+4. Prefer a charcoal/near-black base with cool neutral surfaces and restrained silver/moonlight highlights.
+5. Maintain readable contrast for primary text, secondary text, timestamps, placeholders, disabled labels, badges, mentions, selected rows, and hover states.
+6. Keep message cards and major surfaces sufficiently opaque for readability over the detailed background.
+7. Use translucent surfaces selectively; do not stack multiple large blur layers.
+8. Keep the settings panel solid/opaque as in the current design requirements.
+9. Keep the existing fixed gold text outline (#C9A400 in the supplied beta.17 source) unchanged unless the user explicitly requests a separate Batman-specific outline change.
+10. Avoid applying bright white or silver to every control; reserve the strongest highlights for selected/active states.
+11. Check light mode and dark mode behavior. If Batman is intended as a dark-only preset, define and document the light-mode behavior rather than leaving broken colors.
+12. Preserve manual/system/scheduled appearance behavior and per-server/DM profile assignments.
+PASS: Batman visual identity is clear, but message and settings readability remain high.
+
+PHASE 5 — SETTINGS AND USER CONTROL
+1. Reuse the existing wallpaper settings and controls.
+2. Make the Batman wallpaper the default for a fresh Batman profile.
+3. Keep brightness, saturation, blur, dimming, position X/Y, and scale controls available if supported by the existing schema.
+4. Choose conservative defaults: enough dimming/contrast to keep text legible, minimal blur so the artwork remains recognizable, and no aggressive saturation shift.
+5. Provide a clear way to restore the Batman default after a user changes the wallpaper.
+6. Do not force the Batman wallpaper back onto users who have selected a custom wallpaper.
+7. Keep custom profiles and profile cloning behavior intact.
+8. Ensure imported old profiles without a wallpaper value still migrate safely.
+9. Ensure export/import does not embed the image bytes; it should store only the URL and normal wallpaper settings.
+10. Do not add duplicate settings entries or a floating settings bar.
+PASS: users can adjust or restore the Batman wallpaper without losing existing profile settings.
+
+PHASE 6 — PERFORMANCE AND NETWORK BEHAVIOR
+1. Confirm the plugin bundle no longer contains the large embedded JPEG payload.
+2. Confirm the source does not contain any base64 image payloads.
+3. Keep the two small generated SVG data URLs only if they remain necessary for the existing fallback. They are not base64 payloads and should not be rewritten unnecessarily.
+4. Avoid polling, per-message DOM processing, deep observers, and new global MutationObservers for wallpaper handling.
+5. Do not add animation loops, scroll listeners, or continuous layout measurements.
+6. Ensure the remote image is requested once per relevant runtime lifecycle, not on every render or Discord navigation event.
+7. Reuse the existing request de-duplication and retry controls.
+8. Measure plugin file size before and after the change.
+9. Measure first-load behavior with cache cold and warm.
+10. Test slow, interrupted, and offline network conditions.
+11. Check browser console/network errors and Discord CSP behavior.
+12. Confirm the image host does not redirect to an unexpected HTML page or require authentication.
+PASS: smaller plugin source, one bounded wallpaper request, no new persistent performance cost.
+
+PHASE 7 — COMPATIBILITY AND REGRESSION TESTING
+Automated/static checks:
+1. JavaScript syntax validation.
+2. Existing complete beta.17 test suite.
+3. No remaining image base64 data URI in the derived plugin.
+4. No references to the removed base64 decoder/object-URL helper.
+5. Exactly one default Batman asset URL constant.
+6. Wallpaper fallback still resolves to the existing SVG fallback.
+7. Existing wallpaper URL validation and custom wallpaper handling remain intact.
+8. Existing storage migration, profile validation, import/export, and safe-mode tests pass.
+9. Existing lifecycle ownership and cleanup tests pass.
+10. Version metadata is consistent and identifies the derivative.
+
+Live/manual checks:
+1. Load in Discord Stable with the supported host/plugin loader.
+2. Confirm the theme starts without console errors.
+3. Confirm Batman wallpaper loads after startup.
+4. Confirm no layout jump or broken initial render while the remote image loads.
+5. Confirm fallback appearance when offline.
+6. Confirm a custom wallpaper replaces Batman and persists after reload.
+7. Restore Batman and confirm the default returns.
+8. Change wallpaper position, scale, dim, brightness, saturation, and blur; verify saved values persist.
+9. Switch between DMs, group DMs, servers, threads, and other supported Discord views.
+10. Open and close settings repeatedly.
+11. Disable and re-enable the theme repeatedly.
+12. Trigger safe mode and verify recovery behavior.
+13. Test after Discord restart and browser cache clear.
+14. Check normal text, links, embeds, code blocks, menus, modals, member list, channel list, and message composer for contrast.
+15. Check laptop and ultrawide window sizes and Windows display scaling.
+PASS: no regressions in existing Dat Theme features, and the Batman visual works in live Discord.
+
+PHASE 8 — RELEASE AND HANDOFF
+1. Produce a separate Batman edition artifact as a downloadable .txt file containing the complete plugin JavaScript.
+2. Keep the original beta.17 source separately available and unchanged.
+3. Include a short release note listing the exact changes and the remote image dependency.
+4. Include the image URL and Git commit/blob identifier in the handoff.
+5. Include test results, including any tests not performed.
+6. State clearly that the default wallpaper requires network access; the fallback remains available offline.
+7. Do not claim live Discord compatibility unless it was actually tested.
+8. Commit the work in small, reviewable commits: baseline, asset/runtime change, visual preset, tests, release packaging.
+9. Preserve a simple rollback path to the original beta.17 version.
+PASS: user receives the plugin, release notes, verification report, and rollback instructions.
+
+NON-NEGOTIABLE ENGINEERING RULES
+- Do not rewrite the theme engine.
+- Do not modify the immutable beta.17 baseline.
+- Do not embed image bytes as base64.
+- Do not remove the SVG fallback just because the Batman asset is remote.
+- Do not break custom wallpapers or existing user profiles.
+- Do not change the fixed text outline without explicit approval.
+- Do not introduce heavy blur, observers, polling, or animations.
+- Do not remove existing settings/features silently.
+- Do not report tests as passed unless they were run.
+- Keep each change small, reversible, and committed.
+
+DEFINITION OF DONE
+The Batman edition is complete when:
+1. Batman/moon is the default background using the separately hosted WebP URL.
+2. The plugin no longer embeds the large JPEG or any base64 image payload.
+3. The image remains optional and failure-safe, with the existing SVG fallback.
+4. Existing custom wallpaper and profile behavior still works.
+5. The visual palette complements the artwork without reducing Discord readability.
+6. Existing tests pass and live checks are reported honestly.
+7. The original beta.17 source remains intact and rollback is straightforward.
