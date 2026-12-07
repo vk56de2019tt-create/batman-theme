@@ -1,3 +1,6 @@
+# GENERATED 2026-12-07T21:10:13Z
+$ python3 tests/static_checks.py
+
 PASS JS syntax valid (node --check)
 PASS Externalized intermediate hash matches baseline/SHA256SUMS and the owner-supplied value
 PASS Intermediate byte-identical to the originally imported blob (history not rewritten)
@@ -29,4 +32,35 @@ PASS requestAnimationFrame count unchanged
 PASS createObjectURL/revokeObjectURL counts unchanged (custom-wallpaper pipeline intact)
 PASS Custom-wallpaper validation intact (validateWallpaperUrl occurrences unchanged)
 PASS No parallax added; @keyframes count unchanged
-size baseline=340731 bytes, batman=344089 bytes, delta=+3358
+PASS Disable path uses both real cancel helpers; plain increments only when a helper had nothing to cancel  [const loadWasInFlight = wallpaperLoadPending || wallpaperDec]
+PASS Default cancel invalidates the attempt BEFORE detaching/clearing the image
+PASS Release detaches load/error handlers, clears src and drops the reference
+PASS Hosted loader registers its image as the active one; finishWallpaper releases the reference
+PASS Existing custom cancel increments the attempt BEFORE aborting the request
+PASS Unchanged vs batman-2: Batman preset + palette
+PASS Unchanged vs batman-2: pinned Batman URL + blob SHA + legacy URL constants
+PASS Unchanged vs batman-2: getDefaultWallpaperSource
+PASS Unchanged vs batman-2: fixed gold text outline
+PASS Unchanged vs batman-2: SVG fallbacks
+PASS Unchanged vs batman-2: About panel template line
+PASS Unchanged vs batman-2: VERSION constant
+PASS Unchanged vs batman-2: wallpaper URL validation (validateWallpaperUrl)
+PASS Unchanged vs batman-2: host blocklist
+PASS Unchanged vs batman-2: desktop HTTPS adapter (createBetterDiscordHttpRequest)
+PASS Unchanged vs batman-2: requestWallpaperBlob (redirect/MIME/size policy)
+PASS Unchanged vs batman-2: cancelCurrentWallpaperLoad
+PASS Unchanged vs batman-2: setProfileWallpaper and the custom loader
+PASS Unchanged vs batman-2: profile normalization
+PASS Unchanged vs batman-2: config migration
+PASS Unchanged vs batman-2: safe mode entry
+PASS Total source change vs batman-2 stays small (surgical)  [33 changed lines]
+PASS docs/batmanplan.txt: original plan text preserved verbatim as a prefix; status note appended
+PASS PROVENANCE: reference is hash-verified by project convention, not claimed inherently read-only; chmod 444 explained
+PASS Reported sizes are UTF-8 byte lengths and equal the on-disk sizes (not character counts)  [(340786, 340786, 345569, 345569)]
+PASS Externalized intermediate is 340,786 bytes (SHA-256 verified above)  [340786]
+PASS Previous release (tag batman-2) is 344,145 bytes  [344145]
+size  externalized intermediate: 340786 bytes (340731 characters)
+size  Batman plugin (current):   345569 bytes (345513 characters)   delta vs intermediate: +4783 bytes
+sha256 Batman plugin (current):  bf9ce140673b4f1f4807bd0bd8c70c9063ae4c9deb656b521d7bf0846e749461
+size  previous release batman-2: 344145 bytes; sha256 0ed9940cdb1985c10f67394de07fe148aede3568b32add589c52115cb5b69c45
+exit code: 0

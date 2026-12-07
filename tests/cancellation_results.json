@@ -1,0 +1,190 @@
+[
+ [
+  "L5 setup: default image request in flight, fallback timer armed",
+  true
+ ],
+ [
+  "L5 disable cancels the image: source cleared and load/error handlers detached",
+  true
+ ],
+ [
+  "L5 the browser actually aborted the pending network request",
+  true
+ ],
+ [
+  "L5 fallback timer settled (no outstanding long timers)",
+  true
+ ],
+ [
+  "L5 re-enable starts exactly one fresh attempt (one live image, one new request)",
+  true
+ ],
+ [
+  "L5 fresh attempt completes: Batman applied, no leftover live-timer, no errors",
+  true
+ ],
+ [
+  "L6[old-first] disable during DECODE detaches the image and clears its source",
+  true
+ ],
+ [
+  "L6[old-first] re-enable: exactly one fresh decode, one live image",
+  true
+ ],
+ [
+  "L6[old-first] old decode resolving first changes nothing; new one then shows Batman",
+  true
+ ],
+ [
+  "L6[new-first] disable during DECODE detaches the image and clears its source",
+  true
+ ],
+ [
+  "L6[new-first] re-enable: exactly one fresh decode, one live image",
+  true
+ ],
+ [
+  "L6[new-first] old decode REJECTING after the new success cannot clear Batman",
+  true
+ ],
+ [
+  "L7a setup: desktop HTTPS request pending, loading active, previous wallpaper still shown",
+  true
+ ],
+ [
+  "L7a disable aborts the request itself (transport destroyed)",
+  true
+ ],
+ [
+  "L7a timers settled: 15 s deadline and request-budget timers cleared",
+  true
+ ],
+ [
+  "L7a loading state reset (diagnostics, Cancel button, method)",
+  true
+ ],
+ [
+  "L7a previous wallpaper kept visible and saved custom URL intact",
+  true
+ ],
+ [
+  "L7a re-enable: exactly one fresh request, timers not accumulating",
+  true
+ ],
+ [
+  "L7a late response of the cancelled request changes nothing (no wallpaper, no blob)",
+  true
+ ],
+ [
+  "L7a fresh request completes: custom wallpaper active as the single blob, timers settled, no errors",
+  true
+ ],
+ [
+  "L7b setup: desktop HTTPS request pending, loading active, previous wallpaper still shown",
+  true
+ ],
+ [
+  "L7b disable aborts the request itself (transport destroyed)",
+  true
+ ],
+ [
+  "L7b timers settled: 15 s deadline and request-budget timers cleared",
+  true
+ ],
+ [
+  "L7b loading state reset (diagnostics, Cancel button, method)",
+  true
+ ],
+ [
+  "L7b previous wallpaper kept visible and saved custom URL intact",
+  true
+ ],
+ [
+  "L7b re-enable: exactly one fresh request, timers not accumulating",
+  true
+ ],
+ [
+  "L7b late response of the cancelled request changes nothing (no wallpaper, no blob)",
+  true
+ ],
+ [
+  "L7b fresh request completes: custom wallpaper active as the single blob, timers settled, no errors",
+  true
+ ],
+ [
+  "L8 setup: Blob URL created, blob image still loading",
+  true
+ ],
+ [
+  "L8 disable revokes the pending Blob URL and detaches the blob image",
+  true
+ ],
+ [
+  "L8 timers settled, loading state reset, previous wallpaper kept",
+  true
+ ],
+ [
+  "L8 re-enable: exactly one fresh request and one fresh Blob URL",
+  true
+ ],
+ [
+  "L8 late load of the cancelled image cannot change anything; fresh blob becomes the wallpaper",
+  true
+ ],
+ [
+  "L9[old-first] setup: custom Blob image decode pending",
+  true
+ ],
+ [
+  "L9[old-first] disable revokes the Blob URL; timers settled; loading reset",
+  true
+ ],
+ [
+  "L9[old-first] re-enable: exactly one fresh blob + one fresh decode",
+  true
+ ],
+ [
+  "L9[old-first] stale decode resolving first changes nothing; fresh one applies its own blob",
+  true
+ ],
+ [
+  "L9[new-first] setup: custom Blob image decode pending",
+  true
+ ],
+ [
+  "L9[new-first] disable revokes the Blob URL; timers settled; loading reset",
+  true
+ ],
+ [
+  "L9[new-first] re-enable: exactly one fresh blob + one fresh decode",
+  true
+ ],
+ [
+  "L9[new-first] stale decode REJECTING later cannot undo the fresh wallpaper",
+  true
+ ],
+ [
+  "L10a default image x5 cycles: always one live image, constant timers, every old request aborted",
+  true
+ ],
+ [
+  "L10a after the cycles the single remaining attempt completes",
+  true
+ ],
+ [
+  "L10b HTTPS x5 cycles: one live request, constant timers, 5 destroyed, no blobs",
+  true
+ ],
+ [
+  "L10b the one remaining request completes with a single blob",
+  true
+ ],
+ [
+  "L10c blob load x5 cycles: exactly one un-revoked Blob URL at any time, constant timers",
+  true
+ ],
+ [
+  "L11 completed CUSTOM wallpaper: ordinary disable/re-enable makes no new request, keeps blob",
+  true
+ ]
+]

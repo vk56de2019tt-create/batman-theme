@@ -1,3 +1,6 @@
+# GENERATED 2026-12-07T21:10:13Z
+$ python3 tests/lifecycle_tests.py
+
 PASS L1 setup: Batman load reached decode, decode held, wallpaper not yet applied  [{'decodes': 1, 'srcSets': 1}]
 PASS L1 UI control toggled: Enable theme shown while off, Disable theme after re-enable  [('Enable theme', 'Disable theme')]
 PASS L1 re-enable starts a NEW attempt (second image load + decode)  [{'decodes': 2, 'srcSets': 2}]
@@ -13,3 +16,4 @@ PASS L3 no page errors
 PASS L4 completed wallpaper: disable/enable does not start another load  [(1, {'decodes': 0, 'srcSets': 1})]
 
 13/13 passed
+exit code: 0

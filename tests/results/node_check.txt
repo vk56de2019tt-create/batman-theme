@@ -1,0 +1,4 @@
+# GENERATED 2026-12-07T21:10:13Z
+$ node --check src/dat-theme-batman.js
+
+exit code: 0
