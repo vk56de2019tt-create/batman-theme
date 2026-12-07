@@ -718,13 +718,13 @@ function createDatThemeRuntime(Host) {
   // The requested text outline is always gold, independent of the preset accent.
   const TEXT_OUTLINE_COLOR = '#C9A400';
   const TEXT_OUTLINE_WIDTH = '0.2px';
-  // Batman Edition default wallpaper, hosted as a separate static image asset
-  // (discord-bg, batman-moon.webp, Git blob 1c4d6d2b86a42c2b9975e2a9af963643321b58ea).
-  // This is the ONLY place the default asset is named; the plugin carries no image
-  // bytes. The main-branch URL means a change to the asset in discord-bg changes the
-  // displayed wallpaper without a plugin update. For an immutable release, replace
-  // `main` with a full commit SHA of discord-bg.
-  const BATMAN_DEFAULT_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/batman-moon.webp';
+  // Batman Edition wallpaper, hosted as a separate static image asset (discord-bg,
+  // batman-moon.webp, Git blob 1c4d6d2b86a42c2b9975e2a9af963643321b58ea). Pinned to
+  // a full commit SHA so the displayed image cannot change without a plugin update.
+  // This is the ONLY constant that names the Batman asset; the plugin carries no image bytes.
+  const BATMAN_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/d4d028b5f04e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp';
+  // Pre-Batman hosted default for the existing LIGHT profiles (unchanged location).
+  const LEGACY_LIGHT_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/desktop.jpeg';
   const BATMAN_PRESET_ID = 'builtin:batman';
   const FONTS_URL =
     'https://fonts.googleapis.com/css2' +
@@ -1439,7 +1439,7 @@ code.inline, .hljs, pre code {
     },
     // Batman Edition preset. Dark-only by design: charcoal/near-black surfaces, cool
     // neutral text, moon-silver accent. Empty URL = hosted Batman default wallpaper
-    // (see profileUsesHostedDefaultWallpaper). Conservative adjustments: light dim,
+    // (see getDefaultWallpaperSource). Conservative adjustments: light dim,
     // no blur, no saturation shift. If switched to light mode a clone keeps its own
     // light palette (derived from Porcelain Gold) over the same wallpaper.
     'builtin:batman': {
@@ -2915,14 +2915,15 @@ code.inline, .hljs, pre code {
     if (message !== false) setSettingsStatus(message || 'Wallpaper loading cancelled. The previous wallpaper was kept.', true);
     return true;
   }
-  // Which built-in (empty-URL) profiles show the hosted default wallpaper.
-  // Before the Batman Edition this was every light profile, with dark profiles
-  // using the built-in dark SVG. That is preserved; the Batman preset and any
-  // profile cloned from it are the only dark profiles that load the hosted image.
-  function profileUsesHostedDefaultWallpaper(profile) {
-    if (!profile) return false;
-    if (profile.mode !== 'dark') return true;
-    return profile.id === BATMAN_PRESET_ID || profile.sourcePresetId === BATMAN_PRESET_ID;
+  // Which wallpaper a profile with NO custom URL uses:
+  //   Batman preset and anything cloned from it (any color mode) -> Batman WebP
+  //   other light profiles                                        -> legacy desktop.jpeg
+  //   other dark profiles (Midnight and clones)                   -> built-in SVG (url '')
+  // A custom wallpaper URL on the profile is handled before this is consulted.
+  function getDefaultWallpaperSource(profile) {
+    if (profile && (profile.id === BATMAN_PRESET_ID || profile.sourcePresetId === BATMAN_PRESET_ID)) return { kind: 'batman', url: BATMAN_WALLPAPER_URL };
+    if (profile && profile.mode === 'dark') return { kind: 'svg', url: '' };
+    return { kind: 'legacy-light', url: LEGACY_LIGHT_WALLPAPER_URL };
   }
   function setProfileWallpaper(url, force) {
     const hasRequestedUrl = typeof url === 'string' && url.trim().length > 0;
@@ -2940,9 +2941,10 @@ code.inline, .hljs, pre code {
       refreshSettingsUI();
       return false;
     }
-    // The de-duplication key includes the hosted-default decision so switching
-    // between two dark profiles (Midnight <-> Batman) still repaints the wallpaper.
-    const choice = normalized || ('__builtin__:' + getEffectiveProfile().mode + (profileUsesHostedDefaultWallpaper(getEffectiveProfile()) ? ':hosted' : ''));
+    // The de-duplication key includes which default source applies so switching
+    // between profiles that share a color mode (Midnight <-> Batman) still repaints.
+    const defaultSource = getDefaultWallpaperSource(getEffectiveProfile());
+    const choice = normalized || ('__builtin__:' + getEffectiveProfile().mode + ':' + defaultSource.kind);
     if (!force && choice === currentWallpaperChoice) return true;
     currentWallpaperChoice = choice;
     cancelCurrentWallpaperLoad(false);
@@ -2965,7 +2967,7 @@ code.inline, .hljs, pre code {
       wallpaperDecodePending = false;
       wallpaperLoadActive = false;
       updateWallpaperCancelButton();
-      const hostedDefault = profileUsesHostedDefaultWallpaper(getEffectiveProfile());
+      const hostedDefault = !!defaultSource.url;
       wallpaperRequestStarted = !hostedDefault;
       wallpaperSettled = !hostedDefault;
       if (enabled && hostedDefault) loadWallpaper();
@@ -3897,7 +3899,7 @@ code.inline, .hljs, pre code {
         <div class="dt-section"><h3>Backup and restore</h3><div class="dt-actions"><button id="dt-export" type="button">Export configuration JSON</button><label class="dt-field">Import JSON<input id="dt-import" type="file" accept="application/json,.json"></label><button id="dt-restore-backup" type="button">Restore pre-import backup</button></div><p class="dt-small">Exports include profiles, preferences, and assignments. Wallpaper URLs are included; external image files are not downloaded.</p><div id="dt-config-recovery" hidden><p id="dt-config-recovery-message" class="dt-warning" role="status"></p><div class="dt-actions"><button id="dt-export-recovery" type="button">Export original recovery copy</button><button id="dt-restore-load-recovery" type="button">Attempt to restore original copy</button><button id="dt-discard-config" type="button">Discard saved configuration and start fresh</button></div></div></div>
         <div class="dt-section"><h3>External fonts</h3><p id="dt-fonts-migration-notice" class="dt-small dt-warning" hidden>External fonts are now opt-in. If typography changed after updating, enable Load Google Fonts below. Otherwise Dat Theme uses local fallback fonts. <button id="dt-fonts-notice-dismiss" type="button">Dismiss</button></p><label class="dt-field"><span><input id="dt-google-fonts" type="checkbox"> Load Google Fonts</span></label><p class="dt-small">Disabled by default. When enabled, Discord contacts fonts.googleapis.com and fonts.gstatic.com for Zen Maru Gothic, DM Mono, and Fraunces. Otherwise Dat Theme uses the local fallback font stack.</p></div>
         <div class="dt-section"><h3>Performance</h3><label class="dt-field"><span><input id="dt-performance-mode" type="checkbox"> Performance mode</span></label><p class="dt-small">Disables optional blur and decorative transitions. Accent-colored text outlines, core colors, badges, mentions, and wallpaper remain active.</p></div>
-        <div class="dt-section"><h3>Keyboard shortcut</h3><div class="dt-actions"><label class="dt-field">Settings shortcut<input id="dt-shortcut" type="text" maxlength="40" aria-label="Dat Theme settings keyboard shortcut"></label><button id="dt-shortcut-save" type="button">Save shortcut</button></div><p class="dt-small" id="dt-shortcut-platform-help">On Mac, Alt is the Option key. The default is Option+Shift+T on Mac and Alt+Shift+T on Windows/Linux. Command/Meta shortcuts can also be configured.</p><label class="dt-field"><span><input id="dt-preset-palette-enabled" type="checkbox"> Enable preset command palette</span></label><div class="dt-actions"><label class="dt-field">Preset palette shortcut<input id="dt-preset-palette-shortcut" type="text" maxlength="40" aria-label="Preset command palette shortcut"></label><button id="dt-preset-palette-save" type="button">Save palette shortcut</button></div><p class="dt-small">Default: Ctrl+Shift+P. The palette is keyboard accessible, does not run while typing, and can be disabled or reassigned to avoid Discord shortcut conflicts.</p></div><div class="dt-section"><h3>About and recovery</h3><p class="dt-small">Dat Theme 4.2.1-beta.17 (desktop preview) · Current context: <span id="dt-context-type">Global</span>. This release edits the global profile.</p><div class="dt-actions"><button id="dt-reset-enabled" type="button">Enable theme</button><button id="dt-safe-mode" type="button">Enter safe mode</button></div><p class="dt-small" id="dt-recovery-shortcuts">Theme toggle: Ctrl+Alt+Shift+D. Emergency safe mode: Ctrl+Shift+F12. On Mac, Ctrl means Control and Alt means Option. In safe mode, press the safe-mode shortcut again to return to normal startup.</p><details id="dt-diagnostics"><summary>Diagnostics</summary><pre id="dt-diagnostics-content" aria-live="polite"></pre><button id="dt-diagnostics-refresh" type="button">Refresh diagnostics</button></details></div>
+        <div class="dt-section"><h3>Keyboard shortcut</h3><div class="dt-actions"><label class="dt-field">Settings shortcut<input id="dt-shortcut" type="text" maxlength="40" aria-label="Dat Theme settings keyboard shortcut"></label><button id="dt-shortcut-save" type="button">Save shortcut</button></div><p class="dt-small" id="dt-shortcut-platform-help">On Mac, Alt is the Option key. The default is Option+Shift+T on Mac and Alt+Shift+T on Windows/Linux. Command/Meta shortcuts can also be configured.</p><label class="dt-field"><span><input id="dt-preset-palette-enabled" type="checkbox"> Enable preset command palette</span></label><div class="dt-actions"><label class="dt-field">Preset palette shortcut<input id="dt-preset-palette-shortcut" type="text" maxlength="40" aria-label="Preset command palette shortcut"></label><button id="dt-preset-palette-save" type="button">Save palette shortcut</button></div><p class="dt-small">Default: Ctrl+Shift+P. The palette is keyboard accessible, does not run while typing, and can be disabled or reassigned to avoid Discord shortcut conflicts.</p></div><div class="dt-section"><h3>About and recovery</h3><p class="dt-small">Dat Theme ${VERSION} (Batman Edition · desktop preview) · Current context: <span id="dt-context-type">Global</span>. This release edits the global profile.</p><div class="dt-actions"><button id="dt-reset-enabled" type="button">Enable theme</button><button id="dt-safe-mode" type="button">Enter safe mode</button></div><p class="dt-small" id="dt-recovery-shortcuts">Theme toggle: Ctrl+Alt+Shift+D. Emergency safe mode: Ctrl+Shift+F12. On Mac, Ctrl means Control and Alt means Option. In safe mode, press the safe-mode shortcut again to return to normal startup.</p><details id="dt-diagnostics"><summary>Diagnostics</summary><pre id="dt-diagnostics-content" aria-live="polite"></pre><button id="dt-diagnostics-refresh" type="button">Refresh diagnostics</button></details></div>
         <div id="dt-action-dialog" hidden></div><p id="dat-theme-settings-status" class="dt-status" role="status" aria-live="polite"></p>
       </section>`;
     document.body.appendChild(overlay);
@@ -5008,10 +5010,15 @@ code.inline, .hljs, pre code {
       syncAppearanceController({ force: true });
     } else {
       clearAppearanceScheduleTimer();
+      // A load/decode in flight is about to be invalidated. Release the de-duplication
+      // latch so re-enabling starts a fresh attempt instead of skipping it. A completed
+      // wallpaper keeps its latch (no needless reload on a plain disable/enable).
+      const loadWasInFlight = wallpaperLoadPending || wallpaperDecodePending || wallpaperLoadActive || !!externalWallpaperTimer || !!wallpaperRequestHandle;
       externalWallpaperAttempt++;
       if (externalWallpaperTimer) window.clearTimeout(externalWallpaperTimer);
       externalWallpaperTimer = 0;
       wallpaperAttempt++; clearWallpaperTimer();
+      if (loadWasInFlight) currentWallpaperChoice = null;
       wallpaperRequestStarted = false; wallpaperSettled = false;
       wallpaperLoadPending = false; wallpaperDecodePending = false;
     }
@@ -5152,12 +5159,13 @@ code.inline, .hljs, pre code {
     wallpaperLoadPending = true;
     wallpaperDecodePending = false;
     clearWallpaperTimer();
-    // Load the Batman default wallpaper from the external image URL through the
-    // existing Image loader (load, decode, timeout, stale-attempt and owner checks).
+    // Load the profile's hosted default wallpaper (Batman WebP or legacy light JPEG)
+    // through the existing Image loader (load, decode, timeout, stale-attempt and owner checks).
     // If it cannot be fetched or decoded, finishWallpaper falls back to the
     // self-contained SVG, preserving the existing fallback behavior.
     lastWallpaperLoadMethod = 'hosted-resource';
-    if (!useWallpaperResource(BATMAN_DEFAULT_WALLPAPER_URL, attempt)) finishWallpaper(false, '', attempt);
+    const hostedUrl = getDefaultWallpaperSource(getEffectiveProfile()).url;
+    if (!hostedUrl || !useWallpaperResource(hostedUrl, attempt)) finishWallpaper(false, '', attempt);
   }
 
 
