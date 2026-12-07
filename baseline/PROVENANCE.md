@@ -16,3 +16,6 @@ There are TWO distinct beta.17 files. The Batman Edition derives from the second
 - Neither file may be edited. To preserve the original, add it as `baseline/original-beta.17/message.txt`,
   make it read-only, and confirm it hashes to the value above.
 - The first release notes called the 340 KB file "your original beta.17". That was wrong.
+
+Note: git does not store the read-only permission bit. After cloning, run `chmod 444 baseline/externalized-intermediate/*`.
+Immutability is enforced by `tests/static_checks.py`, which compares the file's git blob hash with the originally imported blob.

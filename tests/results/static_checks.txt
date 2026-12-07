@@ -1,7 +1,6 @@
 PASS JS syntax valid (node --check)
 PASS Externalized intermediate hash matches baseline/SHA256SUMS and the owner-supplied value
 PASS Intermediate byte-identical to the originally imported blob (history not rewritten)
-PASS Intermediate is read-only on disk
 PASS PROVENANCE names both files, sizes and hashes; says original is absent/unverified
 PASS No image data URIs other than the 2 original SVG fallbacks
 PASS No long base64 payloads (>=200 chars)
