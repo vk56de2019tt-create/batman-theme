@@ -21,29 +21,52 @@ PNG = _img('PNG', (1600, 900), (20, 60, 20), (240, 80, 80))
 PAGE = '<!doctype html><html><head><title>t</title></head><body><div id="app-mount"></div></body></html>'
 MOCK = """(()=>{
 window.__bd = window.__bdSeed || {};
-window.__objUrls = 0; const _c = URL.createObjectURL; URL.createObjectURL = function(){ window.__objUrls++; return _c.apply(URL, arguments); };
+window.__objUrls = 0; window.__blobs = { created: [], revoked: [] };
+const _c = URL.createObjectURL, _r = URL.revokeObjectURL;
+URL.createObjectURL = function(){ window.__objUrls++; const u = _c.apply(URL, arguments); window.__blobs.created.push(u); return u; };
+URL.revokeObjectURL = function(u){ window.__blobs.revoked.push(String(u)); return _r.apply(URL, arguments); };
 window.BdApi = class { constructor(){ this.Data = { load: k => window.__bd[k], save: (k,v) => { window.__bd[k] = v; } }; this.UI = { showToast(){} }; } };
 })()"""
 # Observes (never alters) Batman image attempts and lets a test hold Image.decode() pending.
 HOOKS = """(()=>{
 window.__decodes = []; window.__holdDecode = false; window.__batmanSrcSets = 0;
+window.__imgs = []; window.__holdBlobLoad = false; window.__heldBlob = [];
 const od = HTMLImageElement.prototype.decode;
-HTMLImageElement.prototype.decode = function(){ if (window.__holdDecode && /batman-moon/.test(this.src)) return new Promise((res, rej) => window.__decodes.push({res, rej})); return od.call(this); };
+HTMLImageElement.prototype.decode = function(){ if (window.__holdDecode && /batman-moon|^blob:/.test(this.src)) return new Promise((res, rej) => window.__decodes.push({res, rej, el: this})); return od.call(this); };
 const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
-Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get(){ return d.get.call(this); }, set(v){ if (/batman-moon/.test(String(v))) window.__batmanSrcSets++; d.set.call(this, v); } });
+Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get(){ return d.get.call(this); }, set(v){
+  v = String(v);
+  if (/batman-moon/.test(v)) { window.__batmanSrcSets++; if (!window.__imgs.includes(this)) window.__imgs.push(this); }
+  if (window.__holdBlobLoad && /^blob:/.test(v)) { if (!window.__imgs.includes(this)) window.__imgs.push(this); window.__heldBlob.push({ el: this, v }); return; }
+  d.set.call(this, v); } });
+// Outstanding long (>=5 s) timers: the wallpaper total-deadline (15 s), request budget (10 s) and fallback (10 s) timers.
+window.__longTimers = new Map();
+const _st = window.setTimeout.bind(window), _ct = window.clearTimeout.bind(window);
+window.setTimeout = function(fn, ms){ const rest = Array.prototype.slice.call(arguments, 2);
+  const id = _st(function(){ window.__longTimers.delete(id); return typeof fn === 'function' ? fn.apply(this, arguments) : undefined; }, ms, ...rest);
+  if (Number(ms) >= 5000) window.__longTimers.set(id, Number(ms)); return id; };
+window.clearTimeout = function(id){ window.__longTimers.delete(id); return _ct(id); };
 })()"""
 NODE_STUB = """(()=>{
+window.__nodeReqs = []; window.__holdNode = false; window.__nodeIgnoresDestroy = false;
+window.__releaseNode = i => { const r = window.__nodeReqs[i]; if (r && r.deliver) { const f = r.deliver; r.deliver = null; f(); } };
 window.require = function(name){
   if (name === 'dns') return { lookup: (h, o, cb) => (typeof o === 'function' ? o : cb)(null, [{ address: '93.184.216.34', family: 4 }]) };
   if (name === 'https') return { request: (target, opts, cb) => {
-    const h = {}; const req = { on: (e, f) => { h[e] = f; return req; }, setTimeout(){}, destroy(){},
-      end: () => { window.__nodeGet(String(target)).then(r => {
-        if (!r) { h.error && h.error(new Error('no stub for ' + target)); return; }
+    const rec = { url: String(target), ended: false, destroyed: false, responded: false, deliver: null }; window.__nodeReqs.push(rec);
+    const h = {};
+    const deliver = () => { if (rec.destroyed && !window.__nodeIgnoresDestroy) return; window.__nodeGet(rec.url).then(r => {
+        if (rec.destroyed && !window.__nodeIgnoresDestroy) return;
+        if (!r) { h.error && h.error(new Error('no stub for ' + rec.url)); return; }
         const rh = {}; const resp = { statusCode: r.status, headers: { 'content-type': r.type, 'content-length': String(r.len) }, complete: false,
           on: (e, f) => { rh[e] = f; return resp; }, destroy(){}, resume(){} };
-        cb(resp); const bytes = Uint8Array.from(atob(r.b64), c => c.charCodeAt(0));
+        rec.responded = true; cb(resp); const bytes = Uint8Array.from(atob(r.b64), c => c.charCodeAt(0));
         setTimeout(() => { rh.data && rh.data(bytes); resp.complete = true; rh.end && rh.end(); }, 0);
-      }); } };
+      }); };
+    const req = { on: (e, f) => { h[e] = f; return req; }, setTimeout(){},
+      // Like Node: destroy() marks the request dead and later emits 'error' with the supplied error.
+      destroy(err){ if (rec.destroyed) return; rec.destroyed = true; queueMicrotask(() => { h.error && h.error(err || new Error('socket hang up')); }); },
+      end: () => { rec.ended = true; if (window.__holdNode) rec.deliver = deliver; else deliver(); } };
     return req; } };
   throw new Error('no module ' + name);
 };
@@ -55,6 +78,7 @@ class Session:
         self.code = open(src).read(); self.hits = {'batman': 0, 'legacy': 0, 'custom': 0}; self.urls = []; self.other = []; self.held = []
         self.mode = 'fail' if fail else 'ok'; self.hold_load = hold_load; self.errs = []
         self.br = pw.chromium.launch(); self.ctx = self.br.new_context(viewport={'width': 1440, 'height': 900}); self.page = self.ctx.new_page()
+        self.failed = []; self.page.on('requestfailed', lambda r: self.failed.append((r.url, r.failure)))
         self.page.on('pageerror', lambda e: self.errs.append(str(e)))
         self.page.on('console', lambda m: self.errs.append(m.text) if m.type == 'error' else None)
         self.ctx.route('**/*', self._route)
@@ -79,7 +103,9 @@ class Session:
             return route.fulfill(status=200, content_type='image/webp' if kind == 'batman' else 'image/jpeg', body=WEBP if kind == 'batman' else JPEG)
         self.other.append(u); return route.abort()
     def release_held(self):
-        for r in self.held: r.fulfill(status=200, content_type='image/webp', body=WEBP)
+        for r in self.held:
+            try: r.fulfill(status=200, content_type='image/webp', body=WEBP)
+            except Exception: pass  # that request was already aborted by the page: exactly what the tests look for
         self.held = []
     def start_plugin(self, wait=1500):
         self.page.evaluate("(src)=>{ const module={exports:{}}; new Function('module','window','document', src)(module,window,document); window.__Plugin=module.exports; window.__inst=new module.exports({}); window.__inst.start(); }", self.code)
@@ -100,6 +126,24 @@ class Session:
     def decode_state(self): return self.page.evaluate("()=>({decodes:window.__decodes.length, srcSets:window.__batmanSrcSets})")
     def resolve_decode(self, i): self.page.evaluate("(i)=>window.__decodes[i].res()", i); self.page.wait_for_timeout(500)
     def reject_decode(self, i): self.page.evaluate("(i)=>window.__decodes[i].rej(new Error('stale decode failure'))", i); self.page.wait_for_timeout(500)
+    # ---- observation helpers used by the cancellation tests ----
+    def long_timers(self): return self.page.evaluate('()=>window.__longTimers.size')
+    def node_reqs(self): return self.page.evaluate('()=>window.__nodeReqs.map(r=>({url:r.url,ended:r.ended,destroyed:r.destroyed,responded:r.responded}))')
+    def blobs(self): return self.page.evaluate('()=>({created:window.__blobs.created.slice(),revoked:window.__blobs.revoked.slice()})')
+    def imgs(self): return self.page.evaluate("()=>window.__imgs.map(e=>({src:e.getAttribute('src')||'',onload:e.onload!==null,onerror:e.onerror!==null}))")
+    def set_flag(self, name, value): self.page.evaluate('([n,v])=>{window[n]=v}', [name, value])
+    def release_node(self, i): self.page.evaluate('(i)=>window.__releaseNode(i)', i); self.page.wait_for_timeout(500)
+    def release_blob_loads(self):
+        self.page.evaluate("()=>{const q=window.__heldBlob; window.__heldBlob=[]; q.forEach(x=>{ Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src').set.call(x.el, x.v); });}"); self.page.wait_for_timeout(600)
+    def diagnostics(self):
+        self.open_settings()
+        # The diagnostics block sits in a collapsed section: use the control's own click handler, read textContent.
+        self.page.evaluate("()=>document.querySelector('#dt-diagnostics-refresh').click()"); self.page.wait_for_timeout(300)
+        return self.page.evaluate("()=>document.querySelector('#dt-diagnostics-content').textContent")
+    def load_active(self): return 'Wallpaper load active: yes' in self.diagnostics()
+    def load_method(self):
+        import re as _re; m = _re.search(r'Wallpaper load method: (.*)', self.diagnostics()); return m.group(1).strip() if m else ''
+    def cancel_button_disabled(self): return self.page.evaluate("()=>document.querySelector('#dt-wallpaper-cancel').disabled")
     def real_errors(self): return [e for e in self.errs if 'ERR_FAILED' not in e and 'Failed to load resource' not in e]
     def close(self): self.br.close()
 

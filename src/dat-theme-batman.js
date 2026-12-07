@@ -2734,6 +2734,8 @@ code.inline, .hljs, pre code {
   let wallpaperLoadPending = false;
   let wallpaperDecodePending = false;
   let wallpaperAttempt = 0;
+  // The hosted default wallpaper's in-flight Image, tracked so disabling the theme can really stop it.
+  let activeDefaultImage = null;
 
   const MAX_WALLPAPER_BYTES = 8 * 1024 * 1024;
   let wallpaperRequestHandle = null;
@@ -5014,10 +5016,11 @@ code.inline, .hljs, pre code {
       // latch so re-enabling starts a fresh attempt instead of skipping it. A completed
       // wallpaper keeps its latch (no needless reload on a plain disable/enable).
       const loadWasInFlight = wallpaperLoadPending || wallpaperDecodePending || wallpaperLoadActive || !!externalWallpaperTimer || !!wallpaperRequestHandle;
-      externalWallpaperAttempt++;
-      if (externalWallpaperTimer) window.clearTimeout(externalWallpaperTimer);
-      externalWallpaperTimer = 0;
-      wallpaperAttempt++; clearWallpaperTimer();
+      // Really cancel in-flight work, not just invalidate its callbacks. Each helper
+      // increments its attempt counter exactly once and does so before aborting; the
+      // plain increments run only when the helper found nothing to cancel.
+      if (!cancelCurrentWallpaperLoad(false)) externalWallpaperAttempt++;
+      if (!cancelDefaultWallpaperLoad()) { wallpaperAttempt++; clearWallpaperTimer(); }
       if (loadWasInFlight) currentWallpaperChoice = null;
       wallpaperRequestStarted = false; wallpaperSettled = false;
       wallpaperLoadPending = false; wallpaperDecodePending = false;
@@ -5105,9 +5108,29 @@ code.inline, .hljs, pre code {
     }, 10000);
   }
 
+  function releaseDefaultImage() {
+    const image = activeDefaultImage;
+    activeDefaultImage = null;
+    if (!image) return;
+    try { image.onload = null; image.onerror = null; image.src = ''; } catch (_) {}
+  }
+  // Stops the hosted default wallpaper load. The attempt is invalidated FIRST so no
+  // callback (load, error, or an already-running decode()) can apply an obsolete result,
+  // even if detaching or clearing the source were to fire something synchronously.
+  function cancelDefaultWallpaperLoad() {
+    if (!activeDefaultImage && !wallpaperLoadPending && !wallpaperDecodePending && !wallpaperFallbackTimer) return false;
+    wallpaperAttempt++;
+    clearWallpaperTimer();
+    releaseDefaultImage();
+    wallpaperLoadPending = false; wallpaperDecodePending = false;
+    wallpaperRequestStarted = false; wallpaperSettled = false;
+    return true;
+  }
+
   function finishWallpaper(loaded, url, attempt) {
     // Ignore completions from a timed-out or superseded resource attempt.
     if (attempt !== wallpaperAttempt || !isRuntimeOwner() || wallpaperSettled) return;
+    activeDefaultImage = null; // this attempt is finished; drop the reference
     wallpaperSettled = true;
     wallpaperLoadPending = false;
     wallpaperDecodePending = false;
@@ -5128,7 +5151,9 @@ code.inline, .hljs, pre code {
     if (attempt !== wallpaperAttempt || !isRuntimeOwner() || typeof url !== 'string' || !url) return false;
     wallpaperLoadPending = true;
     wallpaperDecodePending = false;
+    releaseDefaultImage(); // a superseded default image must not stay referenced or attached
     const image = new Image();
+    activeDefaultImage = image;
     image.onload = function () {
       if (attempt !== wallpaperAttempt || !isRuntimeOwner()) return;
       // The resource has loaded. Decode owns completion; the timeout is cleared
