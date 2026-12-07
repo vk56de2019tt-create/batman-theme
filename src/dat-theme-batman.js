@@ -718,10 +718,14 @@ function createDatThemeRuntime(Host) {
   // The requested text outline is always gold, independent of the preset accent.
   const TEXT_OUTLINE_COLOR = '#C9A400';
   const TEXT_OUTLINE_WIDTH = '0.2px';
-  // Original Dat Theme wallpaper, hosted as a separate static image asset.
-  // This is the same desktop.jpeg previously embedded in beta.17; the exact
-  // file is stored in discord-bg, so the plugin no longer carries image bytes.
-  const DAT_THEME_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/desktop.jpeg';
+  // Batman Edition default wallpaper, hosted as a separate static image asset
+  // (discord-bg, batman-moon.webp, Git blob 1c4d6d2b86a42c2b9975e2a9af963643321b58ea).
+  // This is the ONLY place the default asset is named; the plugin carries no image
+  // bytes. The main-branch URL means a change to the asset in discord-bg changes the
+  // displayed wallpaper without a plugin update. For an immutable release, replace
+  // `main` with a full commit SHA of discord-bg.
+  const BATMAN_DEFAULT_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/batman-moon.webp';
+  const BATMAN_PRESET_ID = 'builtin:batman';
   const FONTS_URL =
     'https://fonts.googleapis.com/css2' +
     '?family=Zen+Maru+Gothic:wght@400;500;700' +
@@ -2895,6 +2899,15 @@ code.inline, .hljs, pre code {
     if (message !== false) setSettingsStatus(message || 'Wallpaper loading cancelled. The previous wallpaper was kept.', true);
     return true;
   }
+  // Which built-in (empty-URL) profiles show the hosted default wallpaper.
+  // Before the Batman Edition this was every light profile, with dark profiles
+  // using the built-in dark SVG. That is preserved; the Batman preset and any
+  // profile cloned from it are the only dark profiles that load the hosted image.
+  function profileUsesHostedDefaultWallpaper(profile) {
+    if (!profile) return false;
+    if (profile.mode !== 'dark') return true;
+    return profile.id === BATMAN_PRESET_ID || profile.sourcePresetId === BATMAN_PRESET_ID;
+  }
   function setProfileWallpaper(url, force) {
     const hasRequestedUrl = typeof url === 'string' && url.trim().length > 0;
     const normalized = hasRequestedUrl ? validateWallpaperUrl(url) : '';
@@ -2911,7 +2924,9 @@ code.inline, .hljs, pre code {
       refreshSettingsUI();
       return false;
     }
-    const choice = normalized || ('__builtin__:' + getEffectiveProfile().mode);
+    // The de-duplication key includes the hosted-default decision so switching
+    // between two dark profiles (Midnight <-> Batman) still repaints the wallpaper.
+    const choice = normalized || ('__builtin__:' + getEffectiveProfile().mode + (profileUsesHostedDefaultWallpaper(getEffectiveProfile()) ? ':hosted' : ''));
     if (!force && choice === currentWallpaperChoice) return true;
     currentWallpaperChoice = choice;
     cancelCurrentWallpaperLoad(false);
@@ -2934,10 +2949,10 @@ code.inline, .hljs, pre code {
       wallpaperDecodePending = false;
       wallpaperLoadActive = false;
       updateWallpaperCancelButton();
-      const darkMode = getEffectiveProfile().mode === 'dark';
-      wallpaperRequestStarted = darkMode;
-      wallpaperSettled = darkMode;
-      if (enabled && !darkMode) loadWallpaper();
+      const hostedDefault = profileUsesHostedDefaultWallpaper(getEffectiveProfile());
+      wallpaperRequestStarted = !hostedDefault;
+      wallpaperSettled = !hostedDefault;
+      if (enabled && hostedDefault) loadWallpaper();
       return true;
     }
     wallpaperAttempt++;
@@ -5121,11 +5136,12 @@ code.inline, .hljs, pre code {
     wallpaperLoadPending = true;
     wallpaperDecodePending = false;
     clearWallpaperTimer();
-    // Load the original Dat Theme desktop.jpeg from the external image URL.
+    // Load the Batman default wallpaper from the external image URL through the
+    // existing Image loader (load, decode, timeout, stale-attempt and owner checks).
     // If it cannot be fetched or decoded, finishWallpaper falls back to the
     // self-contained SVG, preserving the existing fallback behavior.
     lastWallpaperLoadMethod = 'hosted-resource';
-    if (!useWallpaperResource(DAT_THEME_WALLPAPER_URL, attempt)) finishWallpaper(false, '', attempt);
+    if (!useWallpaperResource(BATMAN_DEFAULT_WALLPAPER_URL, attempt)) finishWallpaper(false, '', attempt);
   }
 
 
