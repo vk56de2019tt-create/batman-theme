@@ -1,0 +1,33 @@
+PASS JS syntax valid (node --check)
+PASS Externalized intermediate hash matches baseline/SHA256SUMS and the owner-supplied value
+PASS Intermediate byte-identical to the originally imported blob (history not rewritten)
+PASS Intermediate is read-only on disk
+PASS PROVENANCE names both files, sizes and hashes; says original is absent/unverified
+PASS No image data URIs other than the 2 original SVG fallbacks
+PASS No long base64 payloads (>=200 chars)
+PASS No removed-embedded-JPEG decoder references (no atob for images)
+PASS Exactly one Batman URL constant, and it is the commit-pinned URL (no mutable main)
+PASS Git blob SHA documented next to the constant
+PASS Exactly two hosted URL constants: Batman and legacy light desktop.jpeg
+PASS Legacy URL identical to the baseline URL
+PASS Old constants/helpers removed (no dangling references)
+PASS Selection function present and used by loader and dedup key
+PASS Latch release only when a load is in flight
+PASS About panel version is dynamic (VERSION) - no hard-coded beta.17 text in UI template
+PASS Both SVG fallbacks still present
+PASS Fixed gold text outline unchanged (#C9A400, 0.2px)
+PASS Existing preset byte-identical to baseline: builtin:porcelain-gold
+PASS Existing preset byte-identical to baseline: builtin:midnight
+PASS Existing preset byte-identical to baseline: builtin:minimal
+PASS Existing preset byte-identical to baseline: builtin:clarity
+PASS Batman preset present and dark
+PASS Version metadata consistent (header == VERSION == 4.2.1-beta.17.batman.2)  [('4.2.1-beta.17.batman.2', '4.2.1-beta.17.batman.2')]
+PASS Header identifies unofficial derivative
+PASS No NEW no setInterval  [(0, 0)]
+PASS No NEW no scroll listeners  [(0, 0)]
+PASS MutationObserver count unchanged  [(7, 7)]
+PASS requestAnimationFrame count unchanged
+PASS createObjectURL/revokeObjectURL counts unchanged (custom-wallpaper pipeline intact)
+PASS Custom-wallpaper validation intact (validateWallpaperUrl occurrences unchanged)
+PASS No parallax added; @keyframes count unchanged
+size baseline=340731 bytes, batman=344089 bytes, delta=+3358

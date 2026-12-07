@@ -1,0 +1,5 @@
+1366 768 {'size': 'cover, cover', 'pos': '50% 50%, 50% 50%', 'rep': 'no-repeat, no-repeat', 'att': 'scroll, scroll'}
+1920 1080 {'size': 'cover, cover', 'pos': '50% 50%, 50% 50%', 'rep': 'no-repeat, no-repeat', 'att': 'scroll, scroll'}
+3440 1440 {'size': 'cover, cover', 'pos': '50% 50%, 50% 50%', 'rep': 'no-repeat, no-repeat', 'att': 'scroll, scroll'}
+800 900 {'size': 'cover, cover', 'pos': '50% 50%, 50% 50%', 'rep': 'no-repeat, no-repeat', 'att': 'scroll, scroll'}
+settings dialog {'bg': 'rgb(28, 32, 39)', 'opacity': '1', 'color': 'rgb(236, 239, 244)'}

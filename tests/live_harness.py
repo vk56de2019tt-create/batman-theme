@@ -1,64 +1,121 @@
-"""Real-Chromium harness for the Dat Theme plugin with a mocked BetterDiscord API.
-Not real Discord: no Discord DOM/CSS/CSP. Image bytes are synthetic (network is disabled
-in the build sandbox), so this verifies plugin logic, not the real artwork."""
-import io, json, sys, re
+"""Real-Chromium harness for the Dat Theme plugin with a MOCKED BetterDiscord API.
+Not real Discord: no Discord DOM/CSS/CSP, no real BetterDiscord loader. Network is disabled in the
+build sandbox, so every image is synthetic. Node's https/dns are stubbed in-page so the plugin's
+real custom-wallpaper pipeline (validation, dimension check, blob, decode) can run on a synthetic PNG."""
+import base64, io, json, re
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 
-def make_webp():
-    im = Image.new('RGB', (1600, 900), (6, 6, 8)); d = ImageDraw.Draw(im)
-    d.ellipse((500, 50, 1100, 650), fill=(235, 235, 240)); d.polygon([(800, 250), (700, 600), (900, 600)], fill=(10, 10, 12))
-    b = io.BytesIO(); im.save(b, 'WEBP'); return b.getvalue()
-WEBP = make_webp()
+BATMAN_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/d4d028b5f04e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp'
+LEGACY_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/desktop.jpeg'
+CUSTOM_URL = 'https://example.com/custom.png'
+KEY = 'dat-theme-localstorage-v1'
+
+def _img(fmt, size, bg, fg):
+    im = Image.new('RGB', size, bg); d = ImageDraw.Draw(im)
+    d.ellipse((size[0]//3, size[1]//12, size[0]*2//3, size[1]*3//4), fill=fg)
+    b = io.BytesIO(); im.save(b, fmt); return b.getvalue()
+WEBP = _img('WEBP', (1600, 900), (6, 6, 8), (235, 235, 240))
+JPEG = _img('JPEG', (1600, 900), (200, 210, 230), (250, 240, 200))
+PNG = _img('PNG', (1600, 900), (20, 60, 20), (240, 80, 80))
 PAGE = '<!doctype html><html><head><title>t</title></head><body><div id="app-mount"></div></body></html>'
 MOCK = """(()=>{
 window.__bd = window.__bdSeed || {};
 window.__objUrls = 0; const _c = URL.createObjectURL; URL.createObjectURL = function(){ window.__objUrls++; return _c.apply(URL, arguments); };
 window.BdApi = class { constructor(){ this.Data = { load: k => window.__bd[k], save: (k,v) => { window.__bd[k] = v; } }; this.UI = { showToast(){} }; } };
 })()"""
+# Observes (never alters) Batman image attempts and lets a test hold Image.decode() pending.
+HOOKS = """(()=>{
+window.__decodes = []; window.__holdDecode = false; window.__batmanSrcSets = 0;
+const od = HTMLImageElement.prototype.decode;
+HTMLImageElement.prototype.decode = function(){ if (window.__holdDecode && /batman-moon/.test(this.src)) return new Promise((res, rej) => window.__decodes.push({res, rej})); return od.call(this); };
+const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get(){ return d.get.call(this); }, set(v){ if (/batman-moon/.test(String(v))) window.__batmanSrcSets++; d.set.call(this, v); } });
+})()"""
+NODE_STUB = """(()=>{
+window.require = function(name){
+  if (name === 'dns') return { lookup: (h, o, cb) => (typeof o === 'function' ? o : cb)(null, [{ address: '93.184.216.34', family: 4 }]) };
+  if (name === 'https') return { request: (target, opts, cb) => {
+    const h = {}; const req = { on: (e, f) => { h[e] = f; return req; }, setTimeout(){}, destroy(){},
+      end: () => { window.__nodeGet(String(target)).then(r => {
+        if (!r) { h.error && h.error(new Error('no stub for ' + target)); return; }
+        const rh = {}; const resp = { statusCode: r.status, headers: { 'content-type': r.type, 'content-length': String(r.len) }, complete: false,
+          on: (e, f) => { rh[e] = f; return resp; }, destroy(){}, resume(){} };
+        cb(resp); const bytes = Uint8Array.from(atob(r.b64), c => c.charCodeAt(0));
+        setTimeout(() => { rh.data && rh.data(bytes); resp.complete = true; rh.end && rh.end(); }, 0);
+      }); } };
+    return req; } };
+  throw new Error('no module ' + name);
+};
+})()"""
 
-def run(src, asset_re, scenario):
-    code = open(src).read()
-    out = {}
+class Session:
+    """One Chromium page with the plugin loaded. Used by run() and by the lifecycle tests."""
+    def __init__(self, pw, src, seed=None, hold_decode=False, hold_load=False, fail=False, custom=True):
+        self.code = open(src).read(); self.hits = {'batman': 0, 'legacy': 0, 'custom': 0}; self.urls = []; self.other = []; self.held = []
+        self.mode = 'fail' if fail else 'ok'; self.hold_load = hold_load; self.errs = []
+        self.br = pw.chromium.launch(); self.ctx = self.br.new_context(viewport={'width': 1440, 'height': 900}); self.page = self.ctx.new_page()
+        self.page.on('pageerror', lambda e: self.errs.append(str(e)))
+        self.page.on('console', lambda m: self.errs.append(m.text) if m.type == 'error' else None)
+        self.ctx.route('**/*', self._route)
+        if custom:
+            self.page.expose_function('__nodeGet', self._node_get); self.page.add_init_script(NODE_STUB)
+        self.page.add_init_script(HOOKS)
+        if seed is not None: self.page.add_init_script('window.__bdSeed = ' + json.dumps(seed) + ';')
+        self.page.goto('https://discord.test/'); self.page.evaluate(MOCK)
+        if hold_decode: self.page.evaluate('()=>{window.__holdDecode=true}')
+    def _node_get(self, url):
+        if url == CUSTOM_URL:
+            self.hits['custom'] += 1
+            return {'status': 200, 'type': 'image/png', 'len': len(PNG), 'b64': base64.b64encode(PNG).decode()}
+        return None
+    def _route(self, route):
+        u = route.request.url
+        if u == 'https://discord.test/': return route.fulfill(status=200, content_type='text/html', body=PAGE)
+        if u == BATMAN_URL or u == LEGACY_URL:
+            kind = 'batman' if u == BATMAN_URL else 'legacy'; self.hits[kind] += 1; self.urls.append(u)
+            if self.mode == 'fail': return route.abort()
+            if self.hold_load and kind == 'batman': self.held.append(route); return
+            return route.fulfill(status=200, content_type='image/webp' if kind == 'batman' else 'image/jpeg', body=WEBP if kind == 'batman' else JPEG)
+        self.other.append(u); return route.abort()
+    def release_held(self):
+        for r in self.held: r.fulfill(status=200, content_type='image/webp', body=WEBP)
+        self.held = []
+    def start_plugin(self, wait=1500):
+        self.page.evaluate("(src)=>{ const module={exports:{}}; new Function('module','window','document', src)(module,window,document); window.__Plugin=module.exports; window.__inst=new module.exports({}); window.__inst.start(); }", self.code)
+        self.page.wait_for_timeout(wait)
+    def restart_plugin(self, wait=1500):
+        self.page.evaluate("()=>{window.__inst.stop(); window.__inst=new window.__Plugin({}); window.__inst.start();}"); self.page.wait_for_timeout(wait)
+    def token(self): return self.page.evaluate("()=>document.documentElement.style.getPropertyValue('--md-wallpaper')||''")
+    def store(self): return self.page.evaluate("()=>window.__bd")
+    def config(self):
+        raw = (self.store().get(KEY) or {}).get('dat-theme-config'); return json.loads(raw) if raw else None
+    def open_settings(self):
+        if not self.page.evaluate("()=>{const o=document.querySelector('#dat-theme-settings-overlay'); return !!o && !o.hidden}"):
+            self.page.keyboard.press('Alt+Shift+T'); self.page.wait_for_timeout(500)
+    def click(self, sel, wait=500): self.open_settings(); self.page.click(sel); self.page.wait_for_timeout(wait)
+    def select_profile(self, pid, wait=1500):
+        self.open_settings()
+        self.page.evaluate("(pid)=>{const s=document.querySelector('#dt-profile-select'); s.value=pid; s.dispatchEvent(new Event('change',{bubbles:true}));}", pid); self.page.wait_for_timeout(wait)
+    def decode_state(self): return self.page.evaluate("()=>({decodes:window.__decodes.length, srcSets:window.__batmanSrcSets})")
+    def resolve_decode(self, i): self.page.evaluate("(i)=>window.__decodes[i].res()", i); self.page.wait_for_timeout(500)
+    def reject_decode(self, i): self.page.evaluate("(i)=>window.__decodes[i].rej(new Error('stale decode failure'))", i); self.page.wait_for_timeout(500)
+    def real_errors(self): return [e for e in self.errs if 'ERR_FAILED' not in e and 'Failed to load resource' not in e]
+    def close(self): self.br.close()
+
+def run(src, scenario):
+    """Back-compat wrapper used by the scenario matrix."""
     with sync_playwright() as p:
-        br = p.chromium.launch(); ctx = br.new_context(viewport={'width': 1440, 'height': 900}); page = ctx.new_page()
-        errs = []; page.on('pageerror', lambda e: errs.append(str(e))); page.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-        st = {'asset': 0, 'mode': 'ok', 'other': []}
-        def handler(route):
-            u = route.request.url
-            if u == 'https://discord.test/': return route.fulfill(status=200, content_type='text/html', body=PAGE)
-            if re.search(asset_re, u):
-                st['asset'] += 1
-                if st['mode'] == 'fail': return route.abort()
-                return route.fulfill(status=200, content_type='image/webp', body=WEBP)
-            st['other'].append(u); return route.abort()
-        ctx.route('**/*', handler)
-        seed = scenario.get('seed')
-        if seed is not None: page.add_init_script('window.__bdSeed = ' + json.dumps(seed) + ';')
-        page.goto('https://discord.test/'); page.evaluate(MOCK)
-        if scenario.get('fail'): st['mode'] = 'fail'
-        page.evaluate("(src)=>{ const module={exports:{}}; new Function('module','window','document', src)(module,window,document); window.__Plugin=module.exports; window.__inst=new module.exports({}); window.__inst.start(); }", code)
-        page.wait_for_timeout(scenario.get('wait', 1500))
-        tok = lambda: page.evaluate("()=>document.documentElement.style.getPropertyValue('--md-wallpaper')||''")
-        out['token'] = tok(); out['asset_requests'] = st['asset']
-        out['stored_cfg'] = page.evaluate("()=>{const s=window.__bd['dat-theme-localstorage-v1']||{};return s['dat-theme-config']||null}")
-        for step in scenario.get('steps', []):
-            if step == 'unfail': st['mode'] = 'ok'
-            elif step == 'restart':
-                page.evaluate("()=>{window.__inst.stop(); window.__inst=new window.__Plugin({}); window.__inst.start();}"); page.wait_for_timeout(1500)
-            elif step.startswith('profile:'):
-                pid = step.split(':', 1)[1]
-                page.keyboard.press('Alt+Shift+T'); page.wait_for_timeout(500)
-                page.evaluate("(pid)=>{const s=document.querySelector('#dt-profile-select'); s.value=pid; s.dispatchEvent(new Event('change',{bubbles:true}));}", pid); page.wait_for_timeout(1500)
-            out.setdefault('after', []).append({'step': step, 'token': tok(), 'asset_requests': st['asset']})
-        out['owned_nodes'] = page.evaluate("()=>document.querySelectorAll('[id^=\"dat-theme\"],[id^=\"dt-\"]').length")
-        out['createObjectURL_calls'] = page.evaluate("()=>window.__objUrls")
-        out['errors'] = [e for e in errs if 'ERR_FAILED' not in e and 'Failed to load resource' not in e][:6]
-        out['other_requests'] = st['other'][:5]
-        out['bd_store'] = page.evaluate("()=>window.__bd")
-        br.close()
-    return out
-
-if __name__ == '__main__':
-    src, asset_re, sc = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
-    r = run(src, asset_re, sc); r.pop('bd_store', None); r['stored_cfg'] = bool(r['stored_cfg']); print(json.dumps(r, indent=1))
+        s = Session(p, src, seed=scenario.get('seed'), fail=scenario.get('fail', False))
+        try:
+            s.start_plugin(scenario.get('wait', 1500))
+            out = {'token': s.token(), 'hits': dict(s.hits), 'urls': list(s.urls), 'config': s.config(), 'after': []}
+            for step in scenario.get('steps', []):
+                if step == 'unfail': s.mode = 'ok'
+                elif step == 'restart': s.restart_plugin()
+                elif step.startswith('profile:'): s.select_profile(step.split(':', 1)[1])
+                out['after'].append({'step': step, 'token': s.token(), 'hits': dict(s.hits)})
+            out['createObjectURL_calls'] = s.page.evaluate('()=>window.__objUrls')
+            out['errors'] = s.real_errors()[:6]; out['other_requests'] = s.other[:5]; out['bd_store'] = s.store()
+            return out
+        finally: s.close()

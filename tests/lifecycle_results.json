@@ -1,0 +1,54 @@
+[
+ [
+  "L1 setup: Batman load reached decode, decode held, wallpaper not yet applied",
+  true
+ ],
+ [
+  "L1 UI control toggled: Enable theme shown while off, Disable theme after re-enable",
+  true
+ ],
+ [
+  "L1 re-enable starts a NEW attempt (second image load + decode)",
+  true
+ ],
+ [
+  "L1 stale decode success does NOT apply the wallpaper",
+  true
+ ],
+ [
+  "L1 new attempt completes: Batman wallpaper appears",
+  true
+ ],
+ [
+  "L1 no page errors",
+  true
+ ],
+ [
+  "L2 new attempt applied Batman",
+  true
+ ],
+ [
+  "L2 late stale decode FAILURE cannot overwrite the new result",
+  true
+ ],
+ [
+  "L3 setup: Batman request in flight, no load event yet",
+  true
+ ],
+ [
+  "L3 re-enable starts a NEW image attempt",
+  true
+ ],
+ [
+  "L3 after the responses arrive, Batman wallpaper appears",
+  true
+ ],
+ [
+  "L3 no page errors",
+  true
+ ],
+ [
+  "L4 completed wallpaper: disable/enable does not start another load",
+  true
+ ]
+]

@@ -2,7 +2,7 @@
  * @name Dat Theme
  * @author Dat Theme
  * @description Dat Theme desktop adapter (experimental port of the 4.2.0 theme engine). BATMAN EDITION: unofficial derivative of 4.2.1-beta.17 with a Batman/moon default wallpaper hosted externally.
- * @version 4.2.1-beta.17.batman.1
+ * @version 4.2.1-beta.17.batman.2
  */
 
 'use strict';
@@ -619,7 +619,7 @@ function createDatThemeRuntime(Host) {
   // Plugin runtimes share this DOM marker. The current version is parsed once; owner state is
   // cached and invalidated only by marker/root ownership mutations. Ownership
   // is claimed before this runtime mutates managed Discord DOM.
-  const VERSION = '4.2.1-beta.17.batman.1';
+  const VERSION = '4.2.1-beta.17.batman.2';
   const OWNER_ID = 'dat-theme-runtime-owner';
   const ROOT_OWNER_ATTR = 'data-dat-theme-owner-version';
   const ROOT_OWNER_INSTANCE_ATTR = 'data-dat-theme-owner-instance';
