@@ -184,3 +184,15 @@ The Batman edition is complete when:
 5. The visual palette complements the artwork without reducing Discord readability.
 6. Existing tests pass and live checks are reported honestly.
 7. The original beta.17 source remains intact and rollback is straightforward.
+
+------------------------------------------------------------------------------------------
+STATUS NOTE (appended; the plan above is unchanged)
+- The original-baseline preservation criterion remains UNMET (Phase 0: "exact baseline is present, hash matches") for the
+  ORIGINAL beta.17. The original 1,028,440-byte message.txt (SHA-256 5283b2ea7386608e7ab50b1e39434a42fcb6232e5d46ed4d19f81cac3bcf29f2,
+  as supplied by the project owner) was never provided to the build environment, so it is not preserved in the repository
+  and its hash has not been verified. Nothing was reconstructed or relabelled to stand in for it.
+- What IS preserved: the 340,786-byte "externalized intermediate" (SHA-256 e7fde5613e9cf3d2056ddb1f48517eec8853d759f7e8cf5d3f9330e3a085a55c)
+  under baseline/externalized-intermediate/, from which the Batman Edition was actually derived. See baseline/PROVENANCE.md.
+- To close the criterion: supply message.txt, store it at baseline/original-beta.17/message.txt, and confirm its SHA-256.
+- Plan items about an embedded JPEG/base64 decoder (Phase 2.1-2.2, 6.1) were already satisfied by the intermediate; see the release notes.
+------------------------------------------------------------------------------------------

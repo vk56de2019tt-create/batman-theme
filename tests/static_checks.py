@@ -1,9 +1,14 @@
-import re, subprocess, hashlib, sys
-S = open('src/dat-theme-batman.js').read(); BP = 'baseline/externalized-intermediate/Dat-theme-Discord-4.2.1-beta.17.txt'; B = open(BP).read()
+import re, subprocess, hashlib, sys, os
+SP = 'src/dat-theme-batman.js'; BP = 'baseline/externalized-intermediate/Dat-theme-Discord-4.2.1-beta.17.txt'
+RS = open(SP, 'rb').read(); RB = open(BP, 'rb').read()     # raw bytes: sizes and hashes are computed from these
+S = RS.decode('utf-8'); B = RB.decode('utf-8')               # text only for pattern checks (len(S) would be CHARACTERS)
+def git_bytes(spec):
+    r = subprocess.run(['git', 'show', spec], capture_output=True); return r.stdout if r.returncode == 0 else None
+prev = git_bytes('batman-2:src/dat-theme-batman.js')   # previous release (tag batman-2), if present
 res = []
 def check(n, c, d=''): res.append((n, bool(c))); print(('PASS ' if c else 'FAIL ') + n + (('  [%s]' % (d,)) if d else ''))
 check('JS syntax valid (node --check)', subprocess.run(['node', '--check', 'src/dat-theme-batman.js']).returncode == 0)
-check('Externalized intermediate hash matches baseline/SHA256SUMS and the owner-supplied value', hashlib.sha256(B.encode()).hexdigest() == 'e7fde5613e9cf3d2056ddb1f48517eec8853d759f7e8cf5d3f9330e3a085a55c' and 'e7fde5613e9cf3d2056ddb1f48517eec8853d759f7e8cf5d3f9330e3a085a55c  externalized-intermediate' in open('baseline/SHA256SUMS').read())
+check('Externalized intermediate hash matches baseline/SHA256SUMS and the owner-supplied value', hashlib.sha256(RB).hexdigest() == 'e7fde5613e9cf3d2056ddb1f48517eec8853d759f7e8cf5d3f9330e3a085a55c' and 'e7fde5613e9cf3d2056ddb1f48517eec8853d759f7e8cf5d3f9330e3a085a55c  externalized-intermediate' in open('baseline/SHA256SUMS').read())
 check('Intermediate byte-identical to the originally imported blob (history not rewritten)', subprocess.run(['git', 'hash-object', BP], capture_output=True, text=True).stdout.strip() == subprocess.run(['git', 'rev-parse', 'afc6dde:baseline/dat-theme-4.2.1-beta.17.js'], capture_output=True, text=True).stdout.strip())
 prov = open('baseline/PROVENANCE.md').read()
 check('PROVENANCE names both files, sizes and hashes; says original is absent/unverified', all(x in prov for x in ('1,028,440', '5283b2ea7386608e7ab50b1e39434a42fcb6232e5d46ed4d19f81cac3bcf29f2', '340,786', 'e7fde5613e9c')) and 'NOT preserved' in prov)
@@ -36,5 +41,56 @@ check('requestAnimationFrame count unchanged', S.count('requestAnimationFrame') 
 check('createObjectURL/revokeObjectURL counts unchanged (custom-wallpaper pipeline intact)', S.count('createObjectURL') == B.count('createObjectURL') and S.count('revokeObjectURL') == B.count('revokeObjectURL'))
 check('Custom-wallpaper validation intact (validateWallpaperUrl occurrences unchanged)', S.count('validateWallpaperUrl') == B.count('validateWallpaperUrl'))
 check('No parallax added; @keyframes count unchanged', S.lower().count('parallax') == B.lower().count('parallax') and S.count('@keyframes') == B.count('@keyframes'))
-print('size baseline=%d bytes, batman=%d bytes, delta=%+d' % (len(B), len(S), len(S) - len(B)))
+# ---- cancellation wiring (this pass) ----
+dis = S[S.index('const loadWasInFlight ='):]; dis = dis[:dis.index('paintBg();')]
+check('Disable path uses both real cancel helpers; plain increments only when a helper had nothing to cancel', 'if (!cancelCurrentWallpaperLoad(false)) externalWallpaperAttempt++;' in dis and 'if (!cancelDefaultWallpaperLoad()) { wallpaperAttempt++; clearWallpaperTimer(); }' in dis and dis.count('externalWallpaperAttempt++') == 1 and dis.count('wallpaperAttempt++') == 1, dis[:60])
+cdl = S[S.index('function cancelDefaultWallpaperLoad()'):]; cdl = cdl[:cdl.index('function finishWallpaper(')]
+check('Default cancel invalidates the attempt BEFORE detaching/clearing the image', cdl.index('wallpaperAttempt++;') < cdl.index('releaseDefaultImage();'), None)
+rdi = S[S.index('function releaseDefaultImage()'):]; rdi = rdi[:rdi.index('// Stops the hosted default')]
+check('Release detaches load/error handlers, clears src and drops the reference', 'activeDefaultImage = null;' in rdi and 'image.onload = null; image.onerror = null; image.src = \'\';' in rdi)
+check('Hosted loader registers its image as the active one; finishWallpaper releases the reference', 'activeDefaultImage = image;' in S and 'activeDefaultImage = null; // this attempt is finished' in S)
+cc = S[S.index('function cancelCurrentWallpaperLoad('):]; cc = cc[:cc.index('// Which wallpaper a profile')]
+check('Existing custom cancel increments the attempt BEFORE aborting the request', cc.index('externalWallpaperAttempt++;') < cc.index('.abort()'))
+
+# ---- everything that must be preserved is byte-identical to the previous release (tag batman-2) ----
+if prev is not None:
+    T = prev.decode('utf-8')
+    def between(src, a, b): i = src.index(a); return src[i:src.index(b, i + len(a))]
+    def fn(src, name, indent='  '): i = src.index('\n%sfunction %s(' % (indent, name)); return src[i:src.index('\n%sfunction ' % indent, i + 10)]
+    regions = {
+        'Batman preset + palette': lambda x: re.search(r"    'builtin:batman': \{.*?\n    \}", x, re.S).group(0),
+        'pinned Batman URL + blob SHA + legacy URL constants': lambda x: between(x, '  // Batman Edition wallpaper, hosted', "  const BATMAN_PRESET_ID = 'builtin:batman';"),
+        'getDefaultWallpaperSource': lambda x: fn(x, 'getDefaultWallpaperSource'),
+        'fixed gold text outline': lambda x: between(x, '  const TEXT_OUTLINE_COLOR', '  // Batman Edition wallpaper, hosted'),
+        'SVG fallbacks': lambda x: between(x, '  const SWIRL_SVG', '  const DARK_SWIRL_DATA_URL'),
+        'About panel template line': lambda x: [l for l in x.split('\n') if 'About and recovery' in l][0],
+        'VERSION constant': lambda x: re.search(r"const VERSION = '[^']+';", x).group(0),
+        'wallpaper URL validation (validateWallpaperUrl)': lambda x: fn(x, 'validateWallpaperUrl'),
+        'host blocklist': lambda x: between(x, 'function isBlockedDesktopWallpaperHostname(', '\nfunction ', ),
+        'desktop HTTPS adapter (createBetterDiscordHttpRequest)': lambda x: between(x, 'function createBetterDiscordHttpRequest(', 'function createDesktopHttpRequest('),
+        'requestWallpaperBlob (redirect/MIME/size policy)': lambda x: fn(x, 'requestWallpaperBlob'),
+        'cancelCurrentWallpaperLoad': lambda x: fn(x, 'cancelCurrentWallpaperLoad'),
+        'setProfileWallpaper and the custom loader': lambda x: fn(x, 'setProfileWallpaper'),
+        'profile normalization': lambda x: fn(x, 'normalizeUserProfile'),
+        'config migration': lambda x: fn(x, 'migrateConfigData'),
+        'safe mode entry': lambda x: fn(x, 'enterSafeMode'),
+    }
+    for name, f in regions.items():
+        try: same = f(S) == f(T)
+        except Exception as e: same = False; name += ' (region not found: %r)' % (e,)
+        check('Unchanged vs batman-2: ' + name, same)
+    d = [l for l in __import__('difflib').unified_diff(T.split('\n'), S.split('\n'), lineterm='', n=0) if l[:1] in '+-' and l[:3] not in ('+++', '---')]
+    check('Total source change vs batman-2 stays small (surgical)', len(d) <= 80, '%d changed lines' % len(d))
+plan = open('docs/batmanplan.txt').read(); plan0 = git_bytes('afc6dde:docs/batmanplan.txt')
+check('docs/batmanplan.txt: original plan text preserved verbatim as a prefix; status note appended', plan0 is not None and plan.startswith(plan0.decode('utf-8')) and 'STATUS NOTE' in plan[len(plan0.decode('utf-8')):] and 'original-baseline preservation criterion remains UNMET' in plan)
+check('PROVENANCE: reference is hash-verified by project convention, not claimed inherently read-only; chmod 444 explained', 'by project convention' in prov and 'chmod 444' in prov and 'does not store a normal read-only' in prov and '**Yes**, read-only' not in prov)
+
+# ---- sizes: UTF-8 BYTE lengths, cross-checked against the filesystem and the recorded values ----
+check('Reported sizes are UTF-8 byte lengths and equal the on-disk sizes (not character counts)', len(RB) == os.path.getsize(BP) and len(RS) == os.path.getsize(SP) and len(RS) != len(S) and len(RB) != len(B), (len(RB), os.path.getsize(BP), len(RS), os.path.getsize(SP)))
+check('Externalized intermediate is 340,786 bytes (SHA-256 verified above)', len(RB) == 340786, len(RB))
+if prev is not None: check('Previous release (tag batman-2) is 344,145 bytes', len(prev) == 344145, len(prev))
+print('size  externalized intermediate: %d bytes (%d characters)' % (len(RB), len(B)))
+print('size  Batman plugin (current):   %d bytes (%d characters)   delta vs intermediate: %+d bytes' % (len(RS), len(S), len(RS) - len(RB)))
+print('sha256 Batman plugin (current):  %s' % hashlib.sha256(RS).hexdigest())
+if prev is not None: print('size  previous release batman-2: %d bytes; sha256 %s' % (len(prev), hashlib.sha256(prev).hexdigest()))
 sys.exit(0 if all(c for _, c in res) else 1)
