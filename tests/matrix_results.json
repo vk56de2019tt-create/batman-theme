@@ -1,0 +1,147 @@
+[
+ [
+  "S1 fresh install: Batman wallpaper applied",
+  true,
+  "9tt-create/discord-bg/main/batman-moon.webp\")"
+ ],
+ [
+  "S1 fresh install: exactly one asset request",
+  true,
+  1
+ ],
+ [
+  "S1 fresh install: no blob/object URLs on default path",
+  true,
+  ""
+ ],
+ [
+  "S1 fresh install: no console/page errors",
+  true,
+  []
+ ],
+ [
+  "S1 fresh install: no unexpected network requests",
+  true,
+  []
+ ],
+ [
+  "S1 fresh install: Batman is active profile",
+  true,
+  "builtin:batman"
+ ],
+ [
+  "S1 stored config contains no image bytes",
+  true,
+  529
+ ],
+ [
+  "S2 offline: falls back to built-in SVG",
+  true,
+  "ity%3D%22.16%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E\")"
+ ],
+ [
+  "S2 offline: no uncaught errors",
+  true,
+  []
+ ],
+ [
+  "S2 retry after recovery loads Batman (no permanent latch)",
+  true,
+  {
+   "step": "restart",
+   "token": "url(\"https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/batman-moon.webp\")",
+   "asset_requests": 2
+  }
+ ],
+ [
+  "S3 Midnight unchanged: SVG fallback, zero asset requests",
+  true,
+  [
+   "url(\"data:image/svg+xml,%3Csvg",
+   0
+  ]
+ ],
+ [
+  "S4 light preset uses hosted default (Batman), one request",
+  true,
+  [
+   "url(\"https://raw.githubusercon",
+   1
+  ]
+ ],
+ [
+  "S5 custom wallpaper profile: Batman default NOT forced",
+  true,
+  [
+   0,
+   "ity%3D%22.16%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E\")"
+  ]
+ ],
+ [
+  "S5 custom URL preserved in saved config",
+  true,
+  ""
+ ],
+ [
+  "S6 Batman clone (empty URL) shows Batman default",
+  true,
+  [
+   "url(\"https://raw.githubusercon",
+   1
+  ]
+ ],
+ [
+  "S6b Midnight clone unchanged (SVG, no request)",
+  true,
+  [
+   "url(\"data:image/svg+xml,%3Csvg",
+   0
+  ]
+ ],
+ [
+  "S7 Batman -> Midnight switches to SVG",
+  true,
+  "url(\"data:image/svg+xml,%3Csvg"
+ ],
+ [
+  "S7 Midnight -> Batman restores Batman (dedupe key fix)",
+  true,
+  "url(\"https://raw.githubusercon"
+ ],
+ [
+  "S7 switching causes bounded requests (<=2 total)",
+  true,
+  1
+ ],
+ [
+  "S8 3x stop/start: Batman still applied, no errors",
+  true,
+  []
+ ],
+ [
+  "S8 3x stop/start: bounded requests (<= 4 total, no leaks via blob)",
+  true,
+  [
+   1,
+   0
+  ]
+ ],
+ [
+  "S9 old profile w/o wallpaper value migrates without errors",
+  true,
+  []
+ ],
+ [
+  "B1 baseline Midnight behaviour identical (SVG, 0 requests)",
+  true,
+  ""
+ ],
+ [
+  "B2 baseline light preset loaded hosted default (desktop.jpeg) once",
+  true,
+  [
+   "url(\"https://raw.githubusercontent.com/v",
+   1
+  ]
+ ]
+]
