@@ -1,8 +1,8 @@
 /**
  * @name Dat Theme
  * @author Dat Theme
- * @description Dat Theme desktop adapter (experimental port of the 4.2.0 theme engine).
- * @version 4.2.1-beta.17
+ * @description Dat Theme desktop adapter (experimental port of the 4.2.0 theme engine). BATMAN EDITION: unofficial derivative of 4.2.1-beta.17 with a Batman/moon default wallpaper hosted externally.
+ * @version 4.2.1-beta.17.batman.1
  */
 
 'use strict';
@@ -619,7 +619,7 @@ function createDatThemeRuntime(Host) {
   // Plugin runtimes share this DOM marker. The current version is parsed once; owner state is
   // cached and invalidated only by marker/root ownership mutations. Ownership
   // is claimed before this runtime mutates managed Discord DOM.
-  const VERSION = '4.2.1-beta.17';
+  const VERSION = '4.2.1-beta.17.batman.1';
   const OWNER_ID = 'dat-theme-runtime-owner';
   const ROOT_OWNER_ATTR = 'data-dat-theme-owner-version';
   const ROOT_OWNER_INSTANCE_ATTR = 'data-dat-theme-owner-instance';
@@ -1436,6 +1436,22 @@ code.inline, .hljs, pre code {
       },
       veil: { header: 0.48, sidebar: 0.50, chat: 0.28, members: 0.42, friends: 0.32, user: 0.56 },
       wallpaper: { url: '' }
+    },
+    // Batman Edition preset. Dark-only by design: charcoal/near-black surfaces, cool
+    // neutral text, moon-silver accent. Empty URL = hosted Batman default wallpaper
+    // (see profileUsesHostedDefaultWallpaper). Conservative adjustments: light dim,
+    // no blur, no saturation shift. If switched to light mode a clone keeps its own
+    // light palette (derived from Porcelain Gold) over the same wallpaper.
+    'builtin:batman': {
+      id: 'builtin:batman', kind: 'builtin', revision: '4.2.1-batman.1', name: 'Batman', mode: 'dark',
+      colors: {
+        canvas: '#0b0d11', surface: '#14171d', elevated: '#1c2027', text: '#eceff4',
+        textSecondary: '#c3c9d3', textSubtle: '#9ba3b0', accent: '#c8cdd6',
+        accentForeground: '#0b0d11', selection: '#323945', border: '#454d5a',
+        status: '#ff7378', highlight: '#DDBB00'
+      },
+      veil: { header: 0.62, sidebar: 0.64, chat: 0.66, members: 0.64, friends: 0.50, user: 0.72 },
+      wallpaper: { url: '', brightness: 1, saturation: 1, blur: 0, dim: 0.10, positionX: 50, positionY: 50, scale: 'cover' }
     }
   };
 
@@ -1656,13 +1672,13 @@ code.inline, .hljs, pre code {
         presetPaletteEnabled: true,
         presetPaletteShortcut: 'Ctrl+Shift+P',
         appearanceMode: 'manual',
-        manualProfileId: 'builtin:porcelain-gold',
+        manualProfileId: 'builtin:batman',
         lightProfileId: 'builtin:porcelain-gold',
-        darkProfileId: 'builtin:midnight',
+        darkProfileId: 'builtin:batman',
         schedule: { lightAt: '07:00', darkAt: '19:00' }
       },
       // Kept as a compatibility mirror of the last manually selected profile.
-      activeProfileId: 'builtin:porcelain-gold',
+      activeProfileId: 'builtin:batman',
       profiles: {},
       assignments: { servers: {}, dms: {} }
     };
@@ -3871,7 +3887,7 @@ code.inline, .hljs, pre code {
     overlay.innerHTML = `
       <section id="dat-theme-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="dat-theme-settings-title" tabindex="-1">
         <div class="dt-top"><div><h2 id="dat-theme-settings-title">Dat Theme Settings</h2><p id="dat-theme-context">Global appearance</p></div><button type="button" id="dt-close" aria-label="Close Dat Theme settings">Close ✕</button></div>
-        <div id="dt-first-run" class="dt-section" hidden><h3>Welcome to Dat Theme</h3><p>Choose a starting appearance. You can customize colors and wallpaper later. Reopen these settings anytime with <span id="dt-welcome-shortcut">Alt+Shift+T</span>.</p><div class="dt-grid"><label class="dt-field">Starting preset<select id="dt-welcome-preset"><option value="builtin:porcelain-gold">Porcelain Gold</option><option value="builtin:midnight">Midnight</option><option value="builtin:minimal">Minimal</option><option value="builtin:clarity">Clarity</option></select></label><label class="dt-field">Mode<select id="dt-welcome-mode"><option value="light">Light</option><option value="dark">Dark</option></select></label></div><label class="dt-field">Optional wallpaper image URL<input id="dt-welcome-wallpaper" type="url" placeholder="https://example.com/background.jpg" autocomplete="url"></label><div class="dt-actions"><button id="dt-welcome-apply" type="button">Use this appearance</button><button id="dt-welcome-skip" type="button">Skip setup</button></div></div>
+        <div id="dt-first-run" class="dt-section" hidden><h3>Welcome to Dat Theme</h3><p>Choose a starting appearance. You can customize colors and wallpaper later. Reopen these settings anytime with <span id="dt-welcome-shortcut">Alt+Shift+T</span>.</p><div class="dt-grid"><label class="dt-field">Starting preset<select id="dt-welcome-preset"><option value="builtin:batman" selected>Batman</option><option value="builtin:porcelain-gold">Porcelain Gold</option><option value="builtin:midnight">Midnight</option><option value="builtin:minimal">Minimal</option><option value="builtin:clarity">Clarity</option></select></label><label class="dt-field">Mode<select id="dt-welcome-mode"><option value="light">Light</option><option value="dark" selected>Dark</option></select></label></div><label class="dt-field">Optional wallpaper image URL<input id="dt-welcome-wallpaper" type="url" placeholder="https://example.com/background.jpg" autocomplete="url"></label><div class="dt-actions"><button id="dt-welcome-apply" type="button">Use this appearance</button><button id="dt-welcome-skip" type="button">Skip setup</button></div></div>
         <div class="dt-section"><h3>Appearance profile</h3><div class="dt-grid"><label class="dt-field">Active profile<select id="dt-profile-select"></select></label><label class="dt-field">Color mode<select id="dt-mode"><option value="light">Light</option><option value="dark">Dark</option></select><span class="dt-small">Each mode remembers its own colors and veils. Wallpaper URL and adjustments are shared across modes.</span></label></div><div class="dt-actions" style="margin-top:10px"><button id="dt-duplicate" type="button">Duplicate to edit</button><button id="dt-rename" type="button">Rename</button><button id="dt-delete" type="button">Delete profile</button><button id="dt-reset-profile" type="button">Reset to preset</button><button id="dt-undo" type="button" disabled>Undo</button><button id="dt-redo" type="button" disabled>Redo</button></div><p class="dt-small" id="dt-profile-note">Built-in presets are read-only. Duplicate one to customize it.</p></div>
         <div class="dt-section"><h3>Automatic Appearance</h3><div class="dt-grid"><label class="dt-field">Appearance mode<select id="dt-appearance-mode"><option value="manual">Manual</option><option value="system">System preference</option><option value="scheduled">Scheduled</option></select></label><label class="dt-field">Light profile<select id="dt-light-profile"></select></label><label class="dt-field">Dark profile<select id="dt-dark-profile"></select></label><label class="dt-field">Light starts at<input id="dt-light-at" type="time" value="07:00" required></label><label class="dt-field">Dark starts at<input id="dt-dark-at" type="time" value="19:00" required></label></div><p id="dt-appearance-effective" class="dt-small" aria-live="polite"></p><p id="dt-appearance-next" class="dt-small"></p><p id="dt-appearance-warning" class="dt-small dt-warning" role="status"></p><p class="dt-small">Manual preserves your selected profile. System follows your operating system. Scheduled uses local wall-clock time, including midnight and daylight-saving transitions. Returning to Manual restores your manual profile.</p></div>
         <div class="dt-section"><h3>Contextual customization</h3><p id="dt-context-assignment-label" class="dt-small"></p><div class="dt-grid"><label class="dt-field">Assigned base profile<select id="dt-context-profile"></select></label></div><label class="dt-field">Sparse overrides JSON<textarea id="dt-context-overrides" rows="5" spellcheck="false" placeholder='{"colors":{"accent":"#4a73c6"},"veil":{"chat":0.4},"wallpaper":{"dim":0.2}}'></textarea></label><p class="dt-small">Only supplied fields replace the assigned profile. Allowed sections: colors, veil, wallpaper. Leave overrides as {} for none. Server profiles inherit across channels, threads, forums, voice, and stage views; DM profiles use the conversation channel ID.</p><div class="dt-actions"><button id="dt-context-save" type="button">Save context assignment</button><button id="dt-context-remove" type="button">Remove assignment</button></div><p id="dt-context-warning" class="dt-small dt-warning" role="status"></p></div>
