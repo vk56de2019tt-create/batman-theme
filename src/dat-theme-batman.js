@@ -2937,6 +2937,9 @@ code.inline, .hljs, pre code {
       if (!force && currentWallpaperChoice === blockedChoice) return false;
       currentWallpaperChoice = blockedChoice;
       cancelCurrentWallpaperLoad(false);
+      // The previous wallpaper stays visible, so a pending default (Batman/legacy) request must not
+      // be allowed to replace it later: really cancel it, not just make its callbacks stale.
+      cancelDefaultWallpaperLoad();
       lastWallpaperLoadMethod = 'blocked-policy';
       lastWallpaperAverageLuminance = null;
       setSettingsStatus('This saved wallpaper URL is blocked by the current security policy. It has been preserved in your profile and was not fetched; the previous wallpaper remains visible.', true);
@@ -2950,6 +2953,9 @@ code.inline, .hljs, pre code {
     if (!force && choice === currentWallpaperChoice) return true;
     currentWallpaperChoice = choice;
     cancelCurrentWallpaperLoad(false);
+    // A different wallpaper choice supersedes any pending default (hosted) request or decode.
+    // Invalidates the attempt first, then detaches and releases the image.
+    cancelDefaultWallpaperLoad();
     externalWallpaperAttempt++;
     const attempt = externalWallpaperAttempt;
     if (!enabled) {
@@ -5367,6 +5373,7 @@ code.inline, .hljs, pre code {
     flushConfigSave();
     clearAppearanceScheduleTimer();
     cancelCurrentWallpaperLoad(false);
+    cancelDefaultWallpaperLoad(); // pending hosted default request/decode is released; pageshow starts one fresh attempt
     clearWallpaperTimer();
     externalWallpaperAttempt++;
     if (externalWallpaperTimer) window.clearTimeout(externalWallpaperTimer);
@@ -5447,6 +5454,7 @@ code.inline, .hljs, pre code {
   registerTeardown('navigation-hooks', function () { if (navigationCleanup) navigationCleanup(); });
   registerTeardown('wallpaper-manager', function () {
     cancelCurrentWallpaperLoad(false);
+    cancelDefaultWallpaperLoad();
     externalWallpaperAttempt++;
     if (externalWallpaperTimer) window.clearTimeout(externalWallpaperTimer);
     externalWallpaperTimer = 0;

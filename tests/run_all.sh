@@ -39,6 +39,7 @@ run static_checks         python3 tests/static_checks.py
 run scenario_matrix       python3 tests/run_matrix.py
 run lifecycle_tests       python3 tests/lifecycle_tests.py
 run cancellation_tests    python3 tests/cancellation_tests.py
+run profile_cancel_tests  python3 tests/profile_cancel_tests.py
 run viewport_check        python3 tests/viewport_check.py
 rm -rf tests/__pycache__
 echo; cat "$OUT/SUMMARY.txt"; exit $FAILED

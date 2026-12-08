@@ -1,0 +1,254 @@
+[
+ [
+  "A setup: Batman request held, one live image, fallback timer armed",
+  true
+ ],
+ [
+  "A old image cancelled: src cleared, load/error handlers detached",
+  true
+ ],
+ [
+  "A the browser aborted the pending Batman request",
+  true
+ ],
+ [
+  "A fallback timer cleared (long timers back to idle baseline)",
+  true
+ ],
+ [
+  "A Midnight shows its built-in SVG; no new hosted request was started",
+  true
+ ],
+ [
+  "A late result of the old request cannot apply (still SVG, no errors)",
+  true
+ ],
+ [
+  "B[resolve] setup: image loaded, decode held, wallpaper not applied",
+  true
+ ],
+ [
+  "B[resolve] old image detached and source cleared; long timers at baseline",
+  true
+ ],
+ [
+  "B[resolve] late old decode resolve changes nothing: SVG profile keeps its built-in wallpaper",
+  true
+ ],
+ [
+  "B[resolve] no replacement Batman request, nothing live, config intact",
+  true
+ ],
+ [
+  "B[reject] setup: image loaded, decode held, wallpaper not applied",
+  true
+ ],
+ [
+  "B[reject] old image detached and source cleared; long timers at baseline",
+  true
+ ],
+ [
+  "B[reject] late old decode reject changes nothing: SVG profile keeps its built-in wallpaper",
+  true
+ ],
+ [
+  "B[reject] no replacement Batman request, nothing live, config intact",
+  true
+ ],
+ [
+  "C old Batman request cancelled (src cleared, handlers detached, browser aborted)",
+  true
+ ],
+ [
+  "C only the custom wallpaper becomes active: one desktop HTTPS request, one blob, applied",
+  true
+ ],
+ [
+  "C no outstanding long timers; Batman was requested only once",
+  true
+ ],
+ [
+  "C late old Batman result cannot replace the custom wallpaper",
+  true
+ ],
+ [
+  "D[load] policy branch taken (blocked-policy), nothing fetched for the blocked URL",
+  true
+ ],
+ [
+  "D[load] old Batman work cancelled: image cleared + detached, timers at baseline",
+  true
+ ],
+ [
+  "D[load] browser aborted the pending Batman request",
+  true
+ ],
+ [
+  "D[load] blocked URL preserved in the profile; previous visible wallpaper unchanged; no Batman substituted",
+  true
+ ],
+ [
+  "D[load] late Batman completion cannot change the visible wallpaper; URL still preserved",
+  true
+ ],
+ [
+  "D[load] later switch to another profile still works afterwards (Midnight SVG)",
+  true
+ ],
+ [
+  "D[decode] policy branch taken (blocked-policy), nothing fetched for the blocked URL",
+  true
+ ],
+ [
+  "D[decode] old Batman work cancelled: image cleared + detached, timers at baseline",
+  true
+ ],
+ [
+  "D[decode] blocked URL preserved in the profile; previous visible wallpaper unchanged; no Batman substituted",
+  true
+ ],
+ [
+  "D[decode] late Batman completion cannot change the visible wallpaper; URL still preserved",
+  true
+ ],
+ [
+  "D[decode] later switch to another profile still works afterwards (Midnight SVG)",
+  true
+ ],
+ [
+  "E old Batman request cancelled (src cleared, handlers detached, browser aborted)",
+  true
+ ],
+ [
+  "E exactly one legacy request, applied; Batman requested only once",
+  true
+ ],
+ [
+  "E timers at baseline",
+  true
+ ],
+ [
+  "E late old Batman result cannot replace the legacy wallpaper",
+  true
+ ],
+ [
+  "G1 setup: Batman-derived clone has its Batman request pending",
+  true
+ ],
+ [
+  "G1 clone -> Midnight cancels the pending Batman request",
+  true
+ ],
+ [
+  "G1 late old result cannot apply",
+  true
+ ],
+ [
+  "G2 Batman -> Batman-derived LIGHT clone: old image cancelled (src cleared, handlers detached), exactly one new image live",
+  true
+ ],
+ [
+  "G2 the replacement completes and applies Batman once; no leftover timers or errors",
+  true
+ ],
+ [
+  "G3 Batman -> Batman-derived dark clone (same wallpaper): request NOT restarted (de-duplicated), still one live",
+  true
+ ],
+ [
+  "F1[load] setup: request held, timer armed",
+  true
+ ],
+ [
+  "F1[load] pagehide releases the image: src cleared, handlers detached",
+  true
+ ],
+ [
+  "F1[load] browser aborted the request",
+  true
+ ],
+ [
+  "F1[load] timers released (baseline)",
+  true
+ ],
+ [
+  "F1[load] old callbacks cannot change the wallpaper while hidden",
+  true
+ ],
+ [
+  "F1[load] pageshow restoration starts exactly one fresh attempt",
+  true
+ ],
+ [
+  "F1[load] the fresh attempt applies Batman; timers at baseline; no errors",
+  true
+ ],
+ [
+  "F1[decode] setup: decode held",
+  true
+ ],
+ [
+  "F1[decode] pagehide releases the image: src cleared, handlers detached",
+  true
+ ],
+ [
+  "F1[decode] timers released (baseline)",
+  true
+ ],
+ [
+  "F1[decode] old callbacks cannot change the wallpaper while hidden",
+  true
+ ],
+ [
+  "F1[decode] pageshow restoration starts exactly one fresh attempt",
+  true
+ ],
+ [
+  "F1[decode] the fresh attempt applies Batman; timers at baseline; no errors",
+  true
+ ],
+ [
+  "F2[load] stop() releases the default image: src cleared, handlers detached",
+  false
+ ],
+ [
+  "F2[load] browser aborted the request",
+  false
+ ],
+ [
+  "F2[load] timers released (baseline)",
+  true
+ ],
+ [
+  "F2[load] old callbacks cannot repaint after stop (no wallpaper token, no Batman background)",
+  true
+ ],
+ [
+  "F2[load] start() of a new instance begins exactly one fresh attempt; old one stays dead",
+  false
+ ],
+ [
+  "F2[load] restart completes: Batman applied, timers at baseline, no errors",
+  true
+ ],
+ [
+  "F2[decode] stop() releases the default image: src cleared, handlers detached",
+  false
+ ],
+ [
+  "F2[decode] timers released (baseline)",
+  true
+ ],
+ [
+  "F2[decode] old callbacks cannot repaint after stop (no wallpaper token, no Batman background)",
+  true
+ ],
+ [
+  "F2[decode] start() of a new instance begins exactly one fresh attempt; old one stays dead",
+  false
+ ],
+ [
+  "F2[decode] restart completes: Batman applied, timers at baseline, no errors",
+  true
+ ]
+]

@@ -52,11 +52,40 @@ check('Hosted loader registers its image as the active one; finishWallpaper rele
 cc = S[S.index('function cancelCurrentWallpaperLoad('):]; cc = cc[:cc.index('// Which wallpaper a profile')]
 check('Existing custom cancel increments the attempt BEFORE aborting the request', cc.index('externalWallpaperAttempt++;') < cc.index('.abort()'))
 
+# ---- complete default-wallpaper cancellation coverage (this pass) ----
+spw = S[S.index('function setProfileWallpaper('):]; spw = spw[:spw.index('\n  function ', 10)]
+blk = spw[spw.index('if (hasRequestedUrl && !normalized) {'):spw.index('// The de-duplication key')]
+check('Blocked-URL branch cancels the custom load AND the default load, before touching state', 'cancelCurrentWallpaperLoad(false);' in blk and blk.count('cancelDefaultWallpaperLoad();') == 1 and blk.index('cancelDefaultWallpaperLoad();') < blk.index("lastWallpaperLoadMethod = 'blocked-policy'"))
+check('Blocked-URL branch still preserves bgUrl/URL: no bgUrl assignment, no paintBg, no loadWallpaper call', 'bgUrl' not in blk and 'paintBg()' not in blk and 'loadWallpaper()' not in blk and 'return false;' in blk)
+main = spw[spw.index('// The de-duplication key'):]
+check('Profile-change path cancels the default load before invalidating/starting a replacement', main.index('cancelDefaultWallpaperLoad();') < main.index('externalWallpaperAttempt++;') and main.index('cancelCurrentWallpaperLoad(false);') < main.index('cancelDefaultWallpaperLoad();') < main.index('loadWallpaper();'))
+check('setProfileWallpaper calls cancelDefaultWallpaperLoad exactly twice (blocked branch + choice change)', spw.count('cancelDefaultWallpaperLoad()') == 2)
+ph = S[S.index('function onPageHide()'):]; ph = ph[:ph.index('function onVisibilityChange(')]
+check('onPageHide uses the existing cancelDefaultWallpaperLoad helper (once)', ph.count('cancelDefaultWallpaperLoad();') == 1 and ph.index('cancelCurrentWallpaperLoad(false);') < ph.index('cancelDefaultWallpaperLoad();') < ph.index('currentWallpaperChoice = null;'))
+td = S[S.index("registerTeardown('wallpaper-manager'"):]; td = td[:td.index('  });')]
+check("'wallpaper-manager' teardown uses the existing cancelDefaultWallpaperLoad helper (once), before clearing caches", td.count('cancelDefaultWallpaperLoad();') == 1 and td.index('cancelDefaultWallpaperLoad();') < td.index('decodedWallpaperCache.forEach'))
+check('Exactly one cancelDefaultWallpaperLoad implementation (no second cancellation path)', S.count('function cancelDefaultWallpaperLoad(') == 1 and S.count('function releaseDefaultImage(') == 1)
+check('Total cancelDefaultWallpaperLoad call sites = 5 (disable, blocked, profile change, pagehide, teardown)', S.count('cancelDefaultWallpaperLoad()') - S.count('function cancelDefaultWallpaperLoad()') == 5, S.count('cancelDefaultWallpaperLoad()'))
+prevc = git_bytes('batman-2-lifecycle-cancel:src/dat-theme-batman.js')
+if prevc is not None:
+    P_ = prevc.decode('utf-8')
+    def fn2(src, name): i = src.index('\n  function %s(' % name); return src[i:src.index('\n  function ', i + 10)]
+    for nm in ('cancelDefaultWallpaperLoad', 'releaseDefaultImage', 'finishWallpaper', 'useWallpaperResource', 'loadWallpaper', 'cancelCurrentWallpaperLoad', 'setThemeEnabled', 'validateWallpaperUrl', 'getDefaultWallpaperSource', 'requestWallpaperBlob'):
+        check('Unchanged vs batman-2-lifecycle-cancel: ' + nm, fn2(S, nm) == fn2(P_, nm))
+    dd = [l for l in __import__('difflib').unified_diff(P_.split('\n'), S.split('\n'), lineterm='', n=0) if l[:1] in '+-' and l[:3] not in ('+++', '---')]
+    check('Source diff vs batman-2-lifecycle-cancel is additions only (8 lines: 4 calls + 4 comment lines)', len(dd) == 8 and all(l[0] == '+' for l in dd), len(dd))
+
 # ---- everything that must be preserved is byte-identical to the previous release (tag batman-2) ----
 if prev is not None:
     T = prev.decode('utf-8')
     def between(src, a, b): i = src.index(a); return src[i:src.index(b, i + len(a))]
     def fn(src, name, indent='  '): i = src.index('\n%sfunction %s(' % (indent, name)); return src[i:src.index('\n%sfunction ' % indent, i + 10)]
+    BLK_BLOCK = ("      // The previous wallpaper stays visible, so a pending default (Batman/legacy) request must not\n"
+                 "      // be allowed to replace it later: really cancel it, not just make its callbacks stale.\n"
+                 "      cancelDefaultWallpaperLoad();\n")
+    PRF_BLOCK = ("    // A different wallpaper choice supersedes any pending default (hosted) request or decode.\n"
+                 "    // Invalidates the attempt first, then detaches and releases the image.\n"
+                 "    cancelDefaultWallpaperLoad();\n")
     regions = {
         'Batman preset + palette': lambda x: re.search(r"    'builtin:batman': \{.*?\n    \}", x, re.S).group(0),
         'pinned Batman URL + blob SHA + legacy URL constants': lambda x: between(x, '  // Batman Edition wallpaper, hosted', "  const BATMAN_PRESET_ID = 'builtin:batman';"),
@@ -70,7 +99,7 @@ if prev is not None:
         'desktop HTTPS adapter (createBetterDiscordHttpRequest)': lambda x: between(x, 'function createBetterDiscordHttpRequest(', 'function createDesktopHttpRequest('),
         'requestWallpaperBlob (redirect/MIME/size policy)': lambda x: fn(x, 'requestWallpaperBlob'),
         'cancelCurrentWallpaperLoad': lambda x: fn(x, 'cancelCurrentWallpaperLoad'),
-        'setProfileWallpaper and the custom loader': lambda x: fn(x, 'setProfileWallpaper'),
+        'setProfileWallpaper and the custom loader (minus the two intentional cancelDefaultWallpaperLoad blocks)': lambda x: fn(x, 'setProfileWallpaper').replace(BLK_BLOCK, '').replace(PRF_BLOCK, ''),
         'profile normalization': lambda x: fn(x, 'normalizeUserProfile'),
         'config migration': lambda x: fn(x, 'migrateConfigData'),
         'safe mode entry': lambda x: fn(x, 'enterSafeMode'),
