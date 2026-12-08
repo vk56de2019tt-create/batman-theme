@@ -1,0 +1,11 @@
+MUTATION CHECKS for tests/profile_cancel_tests.py (63 checks). NOT part of run_all.sh; run by hand in the build session
+against source commit a049b4c, each time replacing only the plugin file passed as argv[1] (python3 tests/profile_cancel_tests.py <file>).
+Mutants were made by deleting exactly one of the new cancelDefaultWallpaperLoad() calls (or, for "previous release", using the
+source of tag batman-2-lifecycle-cancel). Mutant files lived in /tmp and are not stored in the repo.
+  previous release (tag batman-2-lifecycle-cancel)   38/63 pass   (25 fail)
+  blocked-URL call removed                           58/63 pass
+  profile-change call removed                        55/63 pass
+  pagehide call removed                              56/63 pass
+  teardown call removed                              58/63 pass
+  current source (a049b4c)                           63/63 pass
+Every one of the four new call sites is therefore individually exercised by at least one failing test when it is removed.

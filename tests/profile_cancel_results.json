@@ -209,11 +209,11 @@
  ],
  [
   "F2[load] stop() releases the default image: src cleared, handlers detached",
-  false
+  true
  ],
  [
   "F2[load] browser aborted the request",
-  false
+  true
  ],
  [
   "F2[load] timers released (baseline)",
@@ -225,7 +225,7 @@
  ],
  [
   "F2[load] start() of a new instance begins exactly one fresh attempt; old one stays dead",
-  false
+  true
  ],
  [
   "F2[load] restart completes: Batman applied, timers at baseline, no errors",
@@ -233,7 +233,7 @@
  ],
  [
   "F2[decode] stop() releases the default image: src cleared, handlers detached",
-  false
+  true
  ],
  [
   "F2[decode] timers released (baseline)",
@@ -245,7 +245,7 @@
  ],
  [
   "F2[decode] start() of a new instance begins exactly one fresh attempt; old one stays dead",
-  false
+  true
  ],
  [
   "F2[decode] restart completes: Batman applied, timers at baseline, no errors",

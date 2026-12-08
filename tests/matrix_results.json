@@ -139,7 +139,7 @@
   "C1 custom wallpaper actually becomes active (decoded blob from the custom URL)",
   true,
   [
-   "cord.test/d792e7df-c22e-4fee-9ceb-92473eb189ba\")",
+   "cord.test/42f84253-d699-485b-a7ed-3c66cf28f482\")",
    {
     "batman": 0,
     "legacy": 0,
@@ -177,7 +177,7 @@
   "C2 persistence: after a reload from stored data the custom wallpaper is active again",
   true,
   [
-   "cord.test/39e4ad47-2c17-46c0-a946-09929228751a\")",
+   "cord.test/6080759c-f073-4b60-9754-3c927e50e6d1\")",
    {
     "batman": 0,
     "legacy": 0,
