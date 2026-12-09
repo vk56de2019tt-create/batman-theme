@@ -1,0 +1,87 @@
+Batman Theme - release notes and verification
+=============================================
+Version      : 4.2.1-beta.17.batman.3
+Plugin file  : dat-theme-batman.plugin.js (381,888 bytes CRLF / 375,562 bytes LF)
+SHA-256      : 637ad3bfe38dd2a13405cd583278caf21baa709af227b875fc32c41f1eab4213 (CRLF)
+               5c76342d3912c83ddf750d28d0a7df37aad4e55ee4c0f14f880f07719bc1e195 (LF)
+Install to   : %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
+Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name unchanged on purpose,
+               so existing settings survive the upgrade)
+
+WHAT CHANGED IN THIS RELEASE
+-----------------------------
+1. Automatic, hard-locked time windows
+   - Catwoman runs automatically from 00:00 to 01:00 local time.
+   - Joker runs automatically from 02:00 to 03:00 local time.
+   - While a window is active it overrides manual, system and scheduled appearance and any
+     per-server or per-DM assignment, then releases automatically at the end of the window.
+   - The windows are not user-configurable: the two presets are excluded from the profile
+     picker, the preset command palette, context assignments and the manual/light/dark
+     preference validators, and they cannot be selected programmatically.
+   - The appearance controller now arms a timer for the next window boundary in every mode,
+     so the switch happens on its own; manual, system and scheduled behaviour is unchanged
+     outside the windows.
+   - Alfred notices announce the opening and the closing of a window.
+
+2. Transition effects
+   - Bat-signal flash: the hosted 16:9 bat-signal SVG as a screen-blended overlay, about
+     2.2 seconds, using the Web Animations API.
+   - Cape sweep: a short gradient sweep across the window, about 650 ms.
+   - Both honour performance mode and prefers-reduced-motion, and both are removed on teardown.
+
+3. Theme sounds (placeholders)
+   - Short synthesized stingers for Joker, Catwoman, the bat signal and Alfred, generated with
+     the Web Audio API. No audio bytes are embedded in the plugin.
+   - New preferences: volume (0-100) and mute, plus the Ctrl+Shift+M mute shortcut.
+   - Audio unlocks on the first click or key press, as browsers require.
+
+4. Alfred-style notices
+   - This plugin's own messages are now shown as an Alfred card (dark card, gold accent, the
+     hosted portrait, a dismiss button and a short chime) in the bottom-right corner.
+   - Discord's own notifications are never intercepted.
+   - The setting can be turned off, in which case the plugin falls back to the standard
+     BetterDiscord toast.
+
+5. Settings
+   - New "Time-locked modes" section: what the windows are, whether one is active, and
+     6-second preview buttons for Catwoman and Joker.
+   - New "Transitions, sounds, and Alfred notices" section: effects toggle, mute, volume,
+     Alfred toggle.
+   - New preferences: effectsEnabled, audioMuted, audioVolume, alfredNotifications - with
+     defaults, validation, migration and incremental-load handling.
+
+6. Branding
+   - The plugin now presents itself as "Batman Theme" in the header, the settings window, the
+     welcome panel and the console output. The Dat Theme attribution and the
+     "Dat Theme.config.json" file name are unchanged so existing settings keep working.
+
+VERIFICATION PERFORMED
+-----------------------
+node --check                     PASS
+tests/static_checks.py           PASS (all checks)
+tests/lifecycle_tests.py         PASS 13/13
+tests/cancellation_tests.py      PASS 47/47
+tests/profile_cancel_tests.py    PASS 63/63
+tests/run_matrix.py              PASS 28/28
+tests/viewport_check.py          PASS
+Purpose-built harnesses          PASS (locked-window resolution, Web Audio stingers,
+                                  bat-signal/cape effects, Alfred toast)
+
+Environment, commands and the raw output are in tests/results/local-run-2026-12-08/.
+
+NOT VERIFIED
+------------
+* No live Discord run across a real 00:00 or 02:00 boundary. The window resolution and the
+  boundary scheduling are unit-tested and the timer is live in the running client, but no
+  overnight observation was made.
+* The three new images are not published yet (Joker wallpaper, Catwoman wallpaper, Alfred
+  portrait). Until they are pushed to the discord-bg repository those requests answer 404:
+  the previous wallpaper stays in place and the portrait hides itself, while the palettes,
+  the lock, the effects and the sounds all keep working. See assets/ASSETS.md.
+
+ROLLBACK
+--------
+Keep a copy of the previous plugin file next to it; BetterDiscord loads whichever
+dat-theme-batman*.plugin.js file is present, so restoring the old file (and its
+"Dat Theme.config.json") returns the theme to the previous behaviour. Unknown preference
+keys are ignored by the old build, so rolling back does not corrupt the configuration.

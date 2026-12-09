@@ -1,0 +1,15 @@
+﻿PASS L1 setup: Batman load reached decode, decode held, wallpaper not yet applied  [{'decodes': 1, 'srcSets': 1}]
+PASS L1 UI control toggled: Enable theme shown while off, Disable theme after re-enable  [('Enable theme', 'Disable theme')]
+PASS L1 re-enable starts a NEW attempt (second image load + decode)  [{'decodes': 2, 'srcSets': 2}]
+PASS L1 stale decode success does NOT apply the wallpaper  [D%22.16%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")]
+PASS L1 new attempt completes: Batman wallpaper appears  [7f6ef30c8772ee18e6ffc/batman-moon.webp")]
+PASS L1 no page errors
+PASS L2 new attempt applied Batman  [7f6ef30c8772ee18e6ffc/batman-moon.webp")]
+PASS L2 late stale decode FAILURE cannot overwrite the new result  [7f6ef30c8772ee18e6ffc/batman-moon.webp")]
+PASS L3 setup: Batman request in flight, no load event yet  [(1, {'decodes': 0, 'srcSets': 1})]
+PASS L3 re-enable starts a NEW image attempt  [{'decodes': 0, 'srcSets': 2}]
+PASS L3 after the responses arrive, Batman wallpaper appears  [7f6ef30c8772ee18e6ffc/batman-moon.webp")]
+PASS L3 no page errors
+PASS L4 completed wallpaper: disable/enable does not start another load  [(1, {'decodes': 0, 'srcSets': 1})]
+
+13/13 passed

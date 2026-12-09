@@ -1,0 +1,56 @@
+LOCAL VERIFICATION RUN (Windows) - 2026-12-08
+==============================================
+This directory records the verification run performed on the Windows workstation after the
+Batman feature release (4.2.1-beta.17.batman.3). The files in tests/results/ next to this
+folder are the older Linux run produced by tests/run_all.sh; this folder is the newer,
+independently produced run.
+
+ENVIRONMENT
+-----------
+os          : Windows (win32), PowerShell 5.1
+python      : Python 3.13.3 (py launcher)
+node        : v22.23.5 (portable node.exe, not installed system-wide)
+playwright  : 1.65.3 (pip), bundled Chromium 158.0.8127.107 (headless)
+pillow      : installed for this run
+git         : 2.56.1.windows.2
+plugin      : 381,888 bytes (CRLF working tree) / 375,562 bytes (LF)
+              sha256 637ad3bfe38dd2a13405cd583278caf21baa709af227b875fc32c41f1eab4213 (CRLF)
+              sha256 5c76342d3912c83ddf750d28d0a7df37aad4e55ee4c0f14f880f07719bc1e195 (LF)
+
+COMMANDS
+--------
+node --check src/dat-theme-batman.js
+py tests\static_checks.py          # run from an LF checkout and with PYTHONUTF8=1, see NOTES
+py tests\lifecycle_tests.py
+py tests\cancellation_tests.py
+py tests\profile_cancel_tests.py
+py tests\run_matrix.py
+py tests\viewport_check.py
+
+RESULTS
+-------
+node_check.txt          PASS (node --check, exit 0)
+static_checks.txt       PASS (every check PASS, exit 0)
+lifecycle_tests.txt     PASS 13/13
+cancellation_tests.txt  PASS 47/47
+profile_cancel_tests.txt PASS 63/63
+scenario_matrix.txt     PASS 28/28
+viewport_check.txt      PASS (no assertion failures)
+
+NOTES
+-----
+1. tests/static_checks.py compares the working tree byte-for-byte against git blobs that are
+   stored with LF endings. On Windows, core.autocrlf=true converts checked-out files to CRLF,
+   which makes the baseline/plan comparisons fail even though nothing is wrong. Run that suite
+   from an LF checkout (git clone -c core.autocrlf=false) with PYTHONUTF8=1. The four browser
+   suites and viewport_check.py are unaffected and were run from the normal CRLF working tree.
+2. The cancellation and profile-cancel suites were updated for this release: the appearance
+   controller's timer for the next automatic time-locked window boundary is a legitimate long
+   timer while the theme is running, so after disable / pagehide / stop the expectation is now
+   0 outstanding long timers instead of the idle-running count.
+3. NOT VERIFIED HERE: a real clock crossing 00:00 or 02:00 inside live Discord. The window
+   resolution and boundary scheduling are unit-tested and the timer is live in the running
+   client, but no overnight run was performed on this machine.
+4. Purpose-built harnesses used during development (locked-window resolution, Web Audio
+   stingers, bat-signal/cape effects, Alfred toast) are described in docs/batmanplan.txt
+   (Phase 9) and all passed.

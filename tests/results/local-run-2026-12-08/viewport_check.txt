@@ -1,0 +1,5 @@
+﻿1366 768 {'size': 'cover', 'pos': '50% 50%', 'rep': 'no-repeat', 'att': 'scroll'}
+1920 1080 {'size': 'cover', 'pos': '50% 50%', 'rep': 'no-repeat', 'att': 'scroll'}
+3440 1440 {'size': 'cover', 'pos': '50% 50%', 'rep': 'no-repeat', 'att': 'scroll'}
+800 900 {'size': 'cover', 'pos': '50% 50%', 'rep': 'no-repeat', 'att': 'scroll'}
+settings dialog {'bg': 'rgb(28, 32, 39)', 'opacity': '1', 'color': 'rgb(236, 239, 244)'}
