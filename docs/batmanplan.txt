@@ -216,9 +216,12 @@ PHASE 9 (appended) — TIME-LOCKED MODES, TRANSITIONS, SOUNDS, ALFRED NOTICES
    validation, migration, and incremental-update handling.
 8. Settings gained "Time-locked modes" (status + 6-second previews) and "Transitions, sounds, and Alfred
    notices" (effects toggle, mute, volume, Alfred toggle) sections; diagnostics and teardown were updated.
-9. ASSET GAP: the repository still has no joker-gotham-cinematic.webp, catwoman-gotham-cinematic.webp, or
-   alfred-pennyworth-comic-portrait.webp. Until those files are pushed to the discord-bg repository (or the
-   constants are repointed), the 404s leave the previous wallpaper in place and the portrait is hidden.
+9. ASSET GAP: the Joker wallpaper, the Catwoman wallpaper and the Alfred portrait are not published
+   yet. Their URLs point at the assets/ folder of the Batman Theme repository itself
+   (vk56de2019tt-create/batman-theme/main/assets/...), so dropping the three files in there is enough
+   and needs no plugin update. Until then the wallpaper requests 404 (the previous wallpaper stays)
+   and the Alfred portrait hides itself (the notice card still works). assets/ASSETS.md lists the
+   exact filenames, the publish steps and the loader's image requirements.
 10. VERIFICATION (2026-12-08; Windows, Python 3.13.3, portable Node v22.23.5, Playwright 1.65.3 + bundled
     Chromium 158): static_checks.py PASS (all checks; requires a UTF-8 run and an LF checkout, otherwise the
     plan/baseline comparisons fail on line-ending conversion), lifecycle_tests.py 13/13,

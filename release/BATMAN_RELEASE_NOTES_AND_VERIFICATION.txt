@@ -1,9 +1,9 @@
 Batman Theme - release notes and verification
 =============================================
 Version      : 4.2.1-beta.17.batman.3
-Plugin file  : dat-theme-batman.plugin.js (381,888 bytes CRLF / 375,562 bytes LF)
-SHA-256      : 637ad3bfe38dd2a13405cd583278caf21baa709af227b875fc32c41f1eab4213 (CRLF)
-               5c76342d3912c83ddf750d28d0a7df37aad4e55ee4c0f14f880f07719bc1e195 (LF)
+Plugin file  : dat-theme-batman.plugin.js (382,009 bytes CRLF / 375,682 bytes LF)
+SHA-256      : 683dec7b6d396bb4d3f6230ab352d9a8e401da92f686904cc35a236b05bef646 (CRLF)
+               f9d6ff28528f8498f09c08a756820cf9c1e5e669ac1b067da0913782c335e936 (LF)
 Install to   : %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
 Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name unchanged on purpose,
                so existing settings survive the upgrade)
@@ -75,9 +75,10 @@ NOT VERIFIED
   boundary scheduling are unit-tested and the timer is live in the running client, but no
   overnight observation was made.
 * The three new images are not published yet (Joker wallpaper, Catwoman wallpaper, Alfred
-  portrait). Until they are pushed to the discord-bg repository those requests answer 404:
-  the previous wallpaper stays in place and the portrait hides itself, while the palettes,
-  the lock, the effects and the sounds all keep working. See assets/ASSETS.md.
+  portrait). Their URLs point at the assets/ folder of this repository, so dropping the three
+  files in there is enough - no plugin update. Until then those requests answer 404: the
+  previous wallpaper stays in place and the portrait hides itself, while the palettes, the
+  lock, the effects and the sounds all keep working. See assets/ASSETS.md.
 
 ROLLBACK
 --------

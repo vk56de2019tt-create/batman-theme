@@ -728,12 +728,13 @@ function createDatThemeRuntime(Host) {
   // Extra Batman Theme assets, hosted as separate static files (no image bytes in the plugin).
   // Bat-signal flash used for the time-locked mode transition (16:9 SVG).
   const BAT_SIGNAL_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/bat-signal-flash-16x9.svg';
-  // Time-locked mode wallpapers. Expected names in the discord-bg repository; if a file is
-  // missing the wallpaper loader keeps the previous image instead of breaking the theme.
-  const JOKER_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/joker-gotham-cinematic.webp';
-  const CATWOMAN_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/catwoman-gotham-cinematic.webp';
-  // Alfred portrait shown in Alfred-style notices.
-  const ALFRED_PORTRAIT_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/alfred-pennyworth-comic-portrait.webp';
+  // Time-locked mode wallpapers and the Alfred portrait live in the Batman Theme repository
+  // itself (assets/ folder), so dropping the files there is enough - no plugin update needed.
+  // If a file is missing the wallpaper loader keeps the previous image and the portrait hides
+  // itself, instead of breaking the theme.
+  const JOKER_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/batman-theme/main/assets/joker-gotham-cinematic.webp';
+  const CATWOMAN_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/batman-theme/main/assets/catwoman-gotham-cinematic.webp';
+  const ALFRED_PORTRAIT_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/batman-theme/main/assets/alfred-pennyworth-comic-portrait.webp';
   const BATMAN_PRESET_ID = 'builtin:batman';
   const FONTS_URL =
     'https://fonts.googleapis.com/css2' +

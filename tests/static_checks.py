@@ -22,9 +22,9 @@ check('Exactly six hosted URL constants: pinned Batman, legacy light desktop.jpe
     "const BATMAN_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/d4d028b5f04e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp'",
     "const LEGACY_LIGHT_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/desktop.jpeg'",
     "const BAT_SIGNAL_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/bat-signal-flash-16x9.svg'",
-    "const JOKER_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/joker-gotham-cinematic.webp'",
-    "const CATWOMAN_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/catwoman-gotham-cinematic.webp'",
-    "const ALFRED_PORTRAIT_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/alfred-pennyworth-comic-portrait.webp'")), len(re.findall(r"'https://raw\.githubusercontent\.com[^']*'", S)))
+    "const JOKER_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/batman-theme/main/assets/joker-gotham-cinematic.webp'",
+    "const CATWOMAN_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/batman-theme/main/assets/catwoman-gotham-cinematic.webp'",
+    "const ALFRED_PORTRAIT_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/batman-theme/main/assets/alfred-pennyworth-comic-portrait.webp'")), len(re.findall(r"'https://raw\.githubusercontent\.com[^']*'", S)))
 check('Legacy URL identical to the baseline URL', "https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/desktop.jpeg" in B)
 check('Old constants/helpers removed (no dangling references)', all(x not in S for x in ('DAT_THEME_WALLPAPER_URL', 'BATMAN_DEFAULT_WALLPAPER_URL', 'profileUsesHostedDefaultWallpaper')))
 check('Selection function present and used by loader and dedup key', S.count('getDefaultWallpaperSource(') >= 3)
@@ -130,6 +130,7 @@ check('Bat-signal and cape effects exist and respect reduced motion', 'function 
 check('Web Audio placeholder sounds exist and no audio bytes are embedded', 'function playThemeSound(' in S and 'createOscillator' in S and 'data:audio' not in S)
 check('Alfred notices are used for this plugin only', 'function showAlfredToast(' in S and "id = 'dat-alfred-toasts'" in S and 'api.UI.showToast' in S and 'fallbackToast' in S)
 check('Alfred portrait is hosted, not embedded', 'alfred-pennyworth-comic-portrait.webp' in S)
+check('Time-locked assets are hosted from the Batman Theme repository assets folder', 'vk56de2019tt-create/batman-theme/main/assets/joker-gotham-cinematic.webp' in S and 'vk56de2019tt-create/batman-theme/main/assets/catwoman-gotham-cinematic.webp' in S and 'vk56de2019tt-create/batman-theme/main/assets/alfred-pennyworth-comic-portrait.webp' in S)
 check('New preferences are defaulted, validated and persisted', all(x in S for x in ("effectsEnabled: true", "audioMuted: false", "audioVolume: 0.4", "alfredNotifications: true")) and "'effectsEnabled', 'audioMuted', 'audioVolume', 'alfredNotifications'" in S)
 check('Mute shortcut is registered and removed with the runtime listeners', S.count("addEventListener('keydown', onThemeAudioMuteToggle, true)") == 1 and S.count("removeEventListener('keydown', onThemeAudioMuteToggle, true)") == 1)
 check('Effects and Alfred notices are cleaned up on teardown', "registerTeardown('batman-effects', teardownBatmanEffects);" in S and 'function teardownBatmanEffects()' in S)

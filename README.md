@@ -49,7 +49,7 @@ REPOSITORY LAYOUT
 src/dat-theme-batman.js      the plugin (single file, no build step)
 release/                     deployable plugin file + release notes
 docs/batmanplan.txt          the original plan, the status note and Phase 9 (this release)
-assets/ASSETS.md             which images must exist, where, and what happens when they do not
+assets/                      where the Joker, Catwoman and Alfred artwork goes (see ASSETS.md)
 baseline/                    the untouched beta.17 intermediate the Batman Edition was derived from
 tests/                       the verification suite (see below)
 
@@ -67,10 +67,11 @@ The earlier Linux run from tests/run_all.sh is in tests/results/.
 
 KNOWN GAP
 ---------
-The Joker wallpaper, the Catwoman wallpaper and the Alfred portrait are not published in the
-`discord-bg` repository yet, so those three requests currently answer 404. The theme keeps
-working (the previous wallpaper stays and the portrait hides itself) - see assets/ASSETS.md
-for the exact filenames and the publish steps. No plugin update is needed once the files land.
+The Joker wallpaper, the Catwoman wallpaper and the Alfred portrait are not published yet, so
+those three requests currently answer 404. The theme keeps working (the previous wallpaper
+stays and the portrait hides itself) - see assets/ASSETS.md for the exact filenames and the
+publish steps. Dropping the three files into the assets/ folder of this repository is enough:
+no plugin update is needed, because the URLs point at this repository.
 
 ATTRIBUTION
 -----------

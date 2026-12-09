@@ -53,13 +53,14 @@ PASS Bat-signal and cape effects exist and respect reduced motion
 PASS Web Audio placeholder sounds exist and no audio bytes are embedded
 PASS Alfred notices are used for this plugin only
 PASS Alfred portrait is hosted, not embedded
+PASS Time-locked assets are hosted from the Batman Theme repository assets folder
 PASS New preferences are defaulted, validated and persisted
 PASS Mute shortcut is registered and removed with the runtime listeners
 PASS Effects and Alfred notices are cleaned up on teardown
 PASS Settings expose the locked modes, previews, volume, mute, effects and Alfred toggles
 PASS Plugin is presented as Batman Theme
-PASS Reported sizes are UTF-8 byte lengths and equal the on-disk sizes (not character counts)  [(340786, 340786, 375562, 375562)]
+PASS Reported sizes are UTF-8 byte lengths and equal the on-disk sizes (not character counts)  [(340786, 340786, 375682, 375682)]
 PASS Externalized intermediate is 340,786 bytes (SHA-256 verified above)  [340786]
 size  externalized intermediate: 340786 bytes (340731 characters)
-size  Batman plugin (current):   375562 bytes (375504 characters)   delta vs intermediate: +34776 bytes
-sha256 Batman plugin (current):  5c76342d3912c83ddf750d28d0a7df37aad4e55ee4c0f14f880f07719bc1e195
+size  Batman plugin (current):   375682 bytes (375624 characters)   delta vs intermediate: +34896 bytes
+sha256 Batman plugin (current):  f9d6ff28528f8498f09c08a756820cf9c1e5e669ac1b067da0913782c335e936
