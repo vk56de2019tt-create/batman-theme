@@ -18,12 +18,18 @@ check('No removed-embedded-JPEG decoder references (no atob for images)', S.coun
 PIN = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/d4d028b5f04e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp'
 check('Exactly one Batman URL constant, and it is the commit-pinned URL (no mutable main)', len(re.findall(r"const BATMAN_WALLPAPER_URL\s*=", S)) == 1 and ("BATMAN_WALLPAPER_URL = '" + PIN + "'") in S and S.count('batman-moon.webp') == 2 and 'discord-bg/main/batman' not in S)
 check('Git blob SHA documented next to the constant', '1c4d6d2b86a42c2b9975e2a9af963643321b58ea' in S)
-check('Exactly two hosted URL constants: Batman and legacy light desktop.jpeg', len(re.findall(r"'https://raw\.githubusercontent\.com[^']*'", S)) == 2 and "const LEGACY_LIGHT_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/desktop.jpeg'" in S)
+check('Exactly six hosted URL constants: pinned Batman, legacy light desktop.jpeg, bat signal, joker, catwoman, alfred', len(re.findall(r"'https://raw\.githubusercontent\.com[^']*'", S)) == 6 and all(x in S for x in (
+    "const BATMAN_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/d4d028b5f04e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp'",
+    "const LEGACY_LIGHT_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/desktop.jpeg'",
+    "const BAT_SIGNAL_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/bat-signal-flash-16x9.svg'",
+    "const JOKER_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/joker-gotham-cinematic.webp'",
+    "const CATWOMAN_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/catwoman-gotham-cinematic.webp'",
+    "const ALFRED_PORTRAIT_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/alfred-pennyworth-comic-portrait.webp'")), len(re.findall(r"'https://raw\.githubusercontent\.com[^']*'", S)))
 check('Legacy URL identical to the baseline URL', "https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/desktop.jpeg" in B)
 check('Old constants/helpers removed (no dangling references)', all(x not in S for x in ('DAT_THEME_WALLPAPER_URL', 'BATMAN_DEFAULT_WALLPAPER_URL', 'profileUsesHostedDefaultWallpaper')))
 check('Selection function present and used by loader and dedup key', S.count('getDefaultWallpaperSource(') >= 3)
 check('Latch release only when a load is in flight', 'const loadWasInFlight =' in S and 'if (loadWasInFlight) currentWallpaperChoice = null;' in S)
-check('About panel version is dynamic (VERSION) - no hard-coded beta.17 text in UI template', 'Dat Theme ${VERSION} (Batman Edition' in S and 'Dat Theme 4.2.1-beta.17 (desktop preview)' not in S)
+check('About panel version is dynamic (VERSION) - no hard-coded beta.17 text in UI template', 'Batman Theme ${VERSION} (Batman Edition' in S and 'Batman Theme 4.2.1-beta.17 (desktop preview)' not in S)
 check('Both SVG fallbacks still present', 'DARK_SWIRL_DATA_URL' in S and 'SWIRL_DATA_URL' in S and "rawImage = bgUrl || (activeProfile.mode === 'dark' ? DARK_SWIRL_DATA_URL : SWIRL_DATA_URL)" in S)
 check('Fixed gold text outline unchanged (#C9A400, 0.2px)', "TEXT_OUTLINE_COLOR = '#C9A400'" in S and "TEXT_OUTLINE_WIDTH = '0.2px'" in S)
 def preset_block(src, pid):
@@ -31,9 +37,9 @@ def preset_block(src, pid):
 for pid in ('builtin:porcelain-gold', 'builtin:midnight', 'builtin:minimal', 'builtin:clarity'):
     check('Existing preset byte-identical to baseline: ' + pid, preset_block(S, pid) is not None and preset_block(S, pid).rstrip(',') == preset_block(B, pid).rstrip(','))
 check('Batman preset present and dark', "'builtin:batman'" in S and "name: 'Batman', mode: 'dark'" in S)
-ver = set(re.findall(r"4\.2\.1-beta\.17\.batman\.1", S)); hdr = re.search(r"@version (\S+)", S).group(1); const = re.search(r"const VERSION = '([^']+)'", S).group(1)
-check('Version metadata consistent (header == VERSION == 4.2.1-beta.17.batman.2)', hdr == const == '4.2.1-beta.17.batman.2', (hdr, const))
-check('Header identifies unofficial derivative', 'BATMAN EDITION: unofficial derivative' in S)
+ver = set(re.findall(r"4\.2\.1-beta\.17\.batman\.3", S)); hdr = re.search(r"@version (\S+)", S).group(1); const = re.search(r"const VERSION = '([^']+)'", S).group(1)
+check('Version metadata consistent (header == VERSION == 4.2.1-beta.17.batman.3)', hdr == const == '4.2.1-beta.17.batman.3', (hdr, const))
+check('Header identifies unofficial derivative', 'Unofficial Batman Edition derivative' in S)
 for pat, name in ((r'setInterval\(', 'no setInterval'), (r"addEventListener\('scroll'", 'no scroll listeners')):
     check('No NEW ' + name, len(re.findall(pat, S)) <= len(re.findall(pat, B)), (len(re.findall(pat, S)), len(re.findall(pat, B))))
 check('MutationObserver count unchanged', S.count('new MutationObserver') == B.count('new MutationObserver'), (S.count('new MutationObserver'), B.count('new MutationObserver')))
@@ -114,6 +120,21 @@ plan = open('docs/batmanplan.txt').read(); plan0 = git_bytes('afc6dde:docs/batma
 check('docs/batmanplan.txt: original plan text preserved verbatim as a prefix; status note appended', plan0 is not None and plan.startswith(plan0.decode('utf-8')) and 'STATUS NOTE' in plan[len(plan0.decode('utf-8')):] and 'original-baseline preservation criterion remains UNMET' in plan)
 check('PROVENANCE: reference is hash-verified by project convention, not claimed inherently read-only; chmod 444 explained', 'by project convention' in prov and 'chmod 444' in prov and 'does not store a normal read-only' in prov and '**Yes**, read-only' not in prov)
 
+# ---- Batman feature release: locked windows, transition effects, sounds, Alfred notices ----
+check('Time-locked windows are exactly Catwoman 00:00-01:00 and Joker 02:00-03:00', "{ id: 'catwoman', profileId: 'builtin:catwoman', start: '00:00', end: '01:00'" in S and "{ id: 'joker', profileId: 'builtin:joker', start: '02:00', end: '03:00'" in S)
+check('Locked presets exist and are flagged timeLocked', "'builtin:catwoman': {" in S and "'builtin:joker': {" in S and S.count('timeLocked: true') == 2)
+check('Locked presets are hidden from the pickers and cannot be pinned', "option.profile.timeLocked" in S and "profile.timeLocked" in S and 'candidateProfile.timeLocked' in S)
+check('Appearance controller honours the lock and schedules its boundaries', 'findActiveLockedWindow' in S and 'nextLockedWindowBoundary' in S and 'appearanceState.lockedWindow' in S and "appearanceState.selectedMode !== 'scheduled'" not in S)
+check('Lock overrides manual, system, scheduled and per-context profiles', 'appearanceState.lockedWindow ? globalProfile : resolveContextProfile' in S and "'Time-locked: ' + activeLocked.window.label" in S)
+check('Bat-signal and cape effects exist and respect reduced motion', 'function triggerBatSignal()' in S and 'function runCapeSweep()' in S and 'prefers-reduced-motion: reduce' in S and "mixBlendMode = 'screen'" in S)
+check('Web Audio placeholder sounds exist and no audio bytes are embedded', 'function playThemeSound(' in S and 'createOscillator' in S and 'data:audio' not in S)
+check('Alfred notices are used for this plugin only', 'function showAlfredToast(' in S and "id = 'dat-alfred-toasts'" in S and 'api.UI.showToast' in S and 'fallbackToast' in S)
+check('Alfred portrait is hosted, not embedded', 'alfred-pennyworth-comic-portrait.webp' in S)
+check('New preferences are defaulted, validated and persisted', all(x in S for x in ("effectsEnabled: true", "audioMuted: false", "audioVolume: 0.4", "alfredNotifications: true")) and "'effectsEnabled', 'audioMuted', 'audioVolume', 'alfredNotifications'" in S)
+check('Mute shortcut is registered and removed with the runtime listeners', S.count("addEventListener('keydown', onThemeAudioMuteToggle, true)") == 1 and S.count("removeEventListener('keydown', onThemeAudioMuteToggle, true)") == 1)
+check('Effects and Alfred notices are cleaned up on teardown', "registerTeardown('batman-effects', teardownBatmanEffects);" in S and 'function teardownBatmanEffects()' in S)
+check('Settings expose the locked modes, previews, volume, mute, effects and Alfred toggles', all(x in S for x in ('id="dt-locked-status"', 'id="dt-preview-catwoman"', 'id="dt-preview-joker"', 'id="dt-effects-enabled"', 'id="dt-audio-muted"', 'id="dt-audio-volume"', 'id="dt-alfred-notifications"')))
+check('Plugin is presented as Batman Theme', "@name Batman Theme" in S and 'Batman Theme Settings' in S and 'Welcome to Batman Theme' in S)
 # ---- sizes: UTF-8 BYTE lengths, cross-checked against the filesystem and the recorded values ----
 check('Reported sizes are UTF-8 byte lengths and equal the on-disk sizes (not character counts)', len(RB) == os.path.getsize(BP) and len(RS) == os.path.getsize(SP) and len(RS) != len(S) and len(RB) != len(B), (len(RB), os.path.getsize(BP), len(RS), os.path.getsize(SP)))
 check('Externalized intermediate is 340,786 bytes (SHA-256 verified above)', len(RB) == 340786, len(RB))

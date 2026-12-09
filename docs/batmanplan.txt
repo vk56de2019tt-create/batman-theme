@@ -196,3 +196,39 @@ STATUS NOTE (appended; the plan above is unchanged)
 - To close the criterion: supply message.txt, store it at baseline/original-beta.17/message.txt, and confirm its SHA-256.
 - Plan items about an embedded JPEG/base64 decoder (Phase 2.1-2.2, 6.1) were already satisfied by the intermediate; see the release notes.
 ------------------------------------------------------------------------------------------
+PHASE 9 (appended) — TIME-LOCKED MODES, TRANSITIONS, SOUNDS, ALFRED NOTICES
+1. builtin:catwoman (00:00-01:00) and builtin:joker (02:00-03:00) presets, flagged timeLocked and
+   therefore excluded from the profile picker, the preset palette, context assignments, and the
+   manual/light/dark preference validators.
+2. LOCKED_MODE_WINDOWS + findActiveLockedWindow/nextLockedWindowBoundary resolve the active window
+   from local wall-clock time. describeAppearanceResolution() overrides manual/system/scheduled and
+   per-context assignments while a window is active, and reports the lock in the reason text.
+3. armAppearanceScheduleTimer() now arms for the next lock boundary as well as scheduled transitions,
+   so the lock starts and ends on its own. Window entry also fires the transition effects and sounds.
+4. triggerBatSignal() and runCapeSweep() are transient, Web Animations API overlays using the hosted
+   16:9 bat-signal SVG; both honour performance mode and prefers-reduced-motion, and are removed on teardown.
+5. playThemeSound() synthesizes short placeholder stings with the Web Audio API (no embedded audio
+   bytes): joker, catwoman, bat-signal, alfred. Volume and mute are preferences; Ctrl+Shift+M toggles mute.
+6. showAlfredToast() replaces this plugin's own toasts only (Discord's notifications are untouched) with
+   a dark/gold card showing the hosted Alfred portrait. Host.notify() delegates to it and falls back to
+   the BetterDiscord toast when the option is off or the card cannot be built.
+7. Preferences added: effectsEnabled, audioMuted, audioVolume (0-1), alfredNotifications, with defaults,
+   validation, migration, and incremental-update handling.
+8. Settings gained "Time-locked modes" (status + 6-second previews) and "Transitions, sounds, and Alfred
+   notices" (effects toggle, mute, volume, Alfred toggle) sections; diagnostics and teardown were updated.
+9. ASSET GAP: the repository still has no joker-gotham-cinematic.webp, catwoman-gotham-cinematic.webp, or
+   alfred-pennyworth-comic-portrait.webp. Until those files are pushed to the discord-bg repository (or the
+   constants are repointed), the 404s leave the previous wallpaper in place and the portrait is hidden.
+10. VERIFICATION (2026-12-08; Windows, Python 3.13.3, portable Node v22.23.5, Playwright 1.65.3 + bundled
+    Chromium 158): static_checks.py PASS (all checks; requires a UTF-8 run and an LF checkout, otherwise the
+    plan/baseline comparisons fail on line-ending conversion), lifecycle_tests.py 13/13,
+    cancellation_tests.py 47/47, profile_cancel_tests.py 63/63, run_matrix.py 28/28, viewport_check.py PASS,
+    plus four purpose-built harnesses (locked-window resolution, Web Audio stingers, bat-signal/cape effects,
+    Alfred toast) PASS.
+11. TEST CONTRACT CHANGE: the appearance controller's timer for the next automatic window boundary is a
+    legitimate long timer while the theme runs, so the cancellation/profile suites now assert 0 outstanding
+    timers after disable/pagehide/stop instead of comparing against the idle-running count.
+12. NOT VERIFIED: a real clock crossing 00:00 or 02:00 inside live Discord. The window resolution and the
+    boundary scheduling are unit-tested and the timer is live in the running client, but no overnight run
+    was performed here.
+------------------------------------------------------------------------------------------

@@ -30,7 +30,7 @@
  [
   "S1 stored config holds no image bytes",
   true,
-  529
+  623
  ],
  [
   "S2 offline: falls back to the built-in SVG, no uncaught errors",
@@ -139,7 +139,7 @@
   "C1 custom wallpaper actually becomes active (decoded blob from the custom URL)",
   true,
   [
-   "cord.test/42f84253-d699-485b-a7ed-3c66cf28f482\")",
+   "cord.test/2ee8fba2-15c1-4a77-838c-200533fa4a4c\")",
    {
     "batman": 0,
     "legacy": 0,
@@ -177,7 +177,7 @@
   "C2 persistence: after a reload from stored data the custom wallpaper is active again",
   true,
   [
-   "cord.test/6080759c-f073-4b60-9754-3c927e50e6d1\")",
+   "cord.test/4c43a672-7693-4fcb-ad2c-3b086e361a60\")",
    {
     "batman": 0,
     "legacy": 0,
@@ -197,7 +197,7 @@
  [
   "A1 About panel shows the live Batman Edition VERSION, no stale beta.17 text",
   true,
-  "Dat Theme 4.2.1-beta.17.batman.2 (Batman Edition \u00b7 desktop preview) \u00b7 "
+  "Batman Theme 4.2.1-beta.17.batman.3 (Batman Edition \u00b7 desktop preview)"
  ],
  [
   "S7 Batman -> Midnight -> Batman -> Porcelain repaint correctly each time",

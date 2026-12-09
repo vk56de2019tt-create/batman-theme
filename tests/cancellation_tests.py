@@ -28,11 +28,17 @@ def live(s): return [i for i in s.imgs() if i['src']]
 def aborted(s): return [u for u, f in s.failed if u == BATMAN_URL and 'ERR_ABORTED' in str(f)]
 
 with sync_playwright() as p:
-    # idle reference: outstanding long timers with no wallpaper work in flight
+    # idle reference: outstanding long timers with no wallpaper work in flight.
+    # BASE includes the appearance controller's timer for the next automatic
+    # time-locked window boundary (Catwoman 00:00-01:00 / Joker 02:00-03:00),
+    # which stays armed while the theme is running.
+    # RELEASED is what must remain after the plugin releases its work
+    # (disable / pagehide / stop): every long timer must be gone.
     s = Session(p, SRC, seed=SEED_MID)
     try: s.start_plugin(); BASE = s.long_timers()
     finally: s.close()
-    print('reference: idle long timers =', BASE)
+    RELEASED = 0
+    print('reference: idle long timers =', BASE, '| after release =', RELEASED)
 
     # ---------------- default (hosted) wallpaper ----------------
     s = Session(p, SRC, seed=SEED_BATMAN, hold_load=True)
@@ -42,7 +48,7 @@ with sync_playwright() as p:
         off(s); im = s.imgs()
         check('L5 disable cancels the image: source cleared and load/error handlers detached', im[0] == {'src': '', 'onload': False, 'onerror': False}, im)
         check('L5 the browser actually aborted the pending network request', len(aborted(s)) == 1, s.failed)
-        check('L5 fallback timer settled (no outstanding long timers)', s.long_timers() == BASE, (s.long_timers(), BASE))
+        check('L5 fallback timer settled (no outstanding long timers)', s.long_timers() == RELEASED, (s.long_timers(), RELEASED))
         on(s); im = s.imgs()
         check('L5 re-enable starts exactly one fresh attempt (one live image, one new request)', len(im) == 2 and len(live(s)) == 1 and len(s.held) == 2 and s.long_timers() == pending_timers, (len(im), len(live(s)), len(s.held), s.long_timers()))
         s.release_held(); s.page.wait_for_timeout(1200)
@@ -55,7 +61,7 @@ with sync_playwright() as p:
         try:
             s.start_plugin(); timers_pending = s.long_timers()
             off(s); im = s.imgs()
-            check('L6[%s] disable during DECODE detaches the image and clears its source' % order, im[0] == {'src': '', 'onload': False, 'onerror': False} and s.long_timers() == BASE, (im, s.long_timers()))
+            check('L6[%s] disable during DECODE detaches the image and clears its source' % order, im[0] == {'src': '', 'onload': False, 'onerror': False} and s.long_timers() == RELEASED, (im, s.long_timers()))
             on(s)
             check('L6[%s] re-enable: exactly one fresh decode, one live image' % order, s.decode_state() == {'decodes': 2, 'srcSets': 2} and len(live(s)) == 1, (s.decode_state(), len(live(s))))
             if order == 'old-first':
@@ -82,7 +88,7 @@ with sync_playwright() as p:
             off(s)
             rq = s.node_reqs()
             check('%s disable aborts the request itself (transport destroyed)' % tag, rq[0]['destroyed'], rq)
-            check('%s timers settled: 15 s deadline and request-budget timers cleared' % tag, s.long_timers() == BASE, (s.long_timers(), BASE))
+            check('%s timers settled: 15 s deadline and request-budget timers cleared' % tag, s.long_timers() == RELEASED, (s.long_timers(), RELEASED))
             check('%s loading state reset (diagnostics, Cancel button, method)' % tag, not s.load_active() and s.cancel_button_disabled() and s.load_method() == 'cancelled', s.load_method())
             cfg_now = json.loads(s.store()[KEY]['dat-theme-config'])
             check('%s previous wallpaper kept visible and saved custom URL intact' % tag, is_batman(s.token()) and cfg_now['profiles'][UID]['wallpaper']['url'] == CUSTOM_URL, tail(s.token()))
@@ -101,7 +107,7 @@ with sync_playwright() as p:
         check('L8 setup: Blob URL created, blob image still loading', len(b['created']) == 1 and b['revoked'] == [] and im[-1]['onload'] and im[-1]['src'] == '' and is_batman(s.token()), (b, im))
         off(s); b = s.blobs(); im = s.imgs()
         check('L8 disable revokes the pending Blob URL and detaches the blob image', b['revoked'] == b['created'] and im[-1] == {'src': '', 'onload': False, 'onerror': False}, (b, im))
-        check('L8 timers settled, loading state reset, previous wallpaper kept', s.long_timers() == BASE and not s.load_active() and s.cancel_button_disabled() and is_batman(s.token()), (s.long_timers(), tail(s.token())))
+        check('L8 timers settled, loading state reset, previous wallpaper kept', s.long_timers() == RELEASED and not s.load_active() and s.cancel_button_disabled() and is_batman(s.token()), (s.long_timers(), tail(s.token())))
         on(s); rq = s.node_reqs(); b = s.blobs()
         check('L8 re-enable: exactly one fresh request and one fresh Blob URL', len(rq) == 2 and len(b['created']) == 2 and len(s.page.evaluate('()=>window.__heldBlob')) == 2, (len(rq), b))
         s.set_flag('__holdBlobLoad', False); s.release_blob_loads(); b = s.blobs()
@@ -117,7 +123,7 @@ with sync_playwright() as p:
             check('L9[%s] setup: custom Blob image decode pending' % order, s.decode_state()['decodes'] >= 1 and len(b['created']) == 1 and is_batman(s.token()), (s.decode_state(), b))
             decodes_before = s.decode_state()['decodes']
             off(s); b = s.blobs()
-            check('L9[%s] disable revokes the Blob URL; timers settled; loading reset' % order, b['revoked'] == b['created'] and s.long_timers() == BASE and not s.load_active() and s.cancel_button_disabled(), (b, s.long_timers()))
+            check('L9[%s] disable revokes the Blob URL; timers settled; loading reset' % order, b['revoked'] == b['created'] and s.long_timers() == RELEASED and not s.load_active() and s.cancel_button_disabled(), (b, s.long_timers()))
             on(s, 1200); b = s.blobs(); d = s.page.evaluate('()=>window.__decodes.length')
             check('L9[%s] re-enable: exactly one fresh blob + one fresh decode' % order, len(b['created']) == 2 and d == decodes_before + 1, (len(b['created']), d, decodes_before))
             if order == 'old-first':

@@ -1,8 +1,8 @@
 /**
- * @name Dat Theme
+ * @name Batman Theme
  * @author Dat Theme
- * @description Dat Theme desktop adapter (experimental port of the 4.2.0 theme engine). BATMAN EDITION: unofficial derivative of 4.2.1-beta.17 with a Batman/moon default wallpaper hosted externally.
- * @version 4.2.1-beta.17.batman.2
+ * @description Batman Theme desktop adapter (experimental port of the 4.2.0 theme engine). Unofficial Batman Edition derivative of 4.2.1-beta.17 with an externally hosted Batman/moon default wallpaper, automatic time-locked Catwoman (00:00-01:00) and Joker (02:00-03:00) modes, bat-signal/cape transitions, optional theme sounds, and Alfred-style notices.
+ * @version 4.2.1-beta.17.batman.3
  */
 
 'use strict';
@@ -13,7 +13,7 @@ const DAT_THEME_SAFE_MODE_KEY = 'dat-theme-safe-mode';
 
 function createDatThemeStorage(api) {
   if (!api || !api.Data || typeof api.Data.load !== 'function' || typeof api.Data.save !== 'function') {
-    throw new Error('BetterDiscord data storage is unavailable; Dat Theme will not start without persistent settings.');
+    throw new Error('BetterDiscord data storage is unavailable; Batman Theme will not start without persistent settings.');
   }
   let values = Object.create(null);
   let writesEnabled = false;
@@ -26,11 +26,11 @@ function createDatThemeStorage(api) {
   const saved = api.Data.load(DAT_THEME_STORAGE_KEY);
   if (saved !== undefined && saved !== null) {
     if (typeof saved !== 'object' || Array.isArray(saved)) {
-      throw new Error('Dat Theme plugin storage is malformed; existing data was left untouched.');
+      throw new Error('Batman Theme plugin storage is malformed; existing data was left untouched.');
     }
     Object.keys(saved).forEach(function (key) {
       if (typeof saved[key] !== 'string') {
-        throw new Error('Dat Theme plugin storage contains a non-string value; existing data was left untouched.');
+        throw new Error('Batman Theme plugin storage contains a non-string value; existing data was left untouched.');
       }
       values[key] = saved[key];
     });
@@ -597,13 +597,13 @@ function createDesktopHttpRequest(options, nodeRequire) {
 // and preserves the core hostname, redirect, MIME, size, and timeout checks.
 function createDatThemeRuntime(Host) {
   'use strict';
-  if (!Host || !Host.storage) throw new Error('Dat Theme host adapter is missing storage.');
+  if (!Host || !Host.storage) throw new Error('Batman Theme host adapter is missing storage.');
   const localStorage = Host.storage;
   const SAFE_MODE_KEY = 'dat-theme-safe-mode';
   let safeModeAtStartup = false;
   try { safeModeAtStartup = localStorage.getItem(SAFE_MODE_KEY) === '1'; } catch (_) {}
   if (safeModeAtStartup) {
-    if (Host.logger && typeof Host.logger.info === 'function') Host.logger.info('[Dat Theme] Safe mode is active. Press Ctrl+Shift+F12 to exit.');
+    if (Host.logger && typeof Host.logger.info === 'function') Host.logger.info('[Batman Theme] Safe mode is active. Press Ctrl+Shift+F12 to exit.');
     return {
       isSafeMode: true,
       start: function () { return false; },
@@ -619,7 +619,7 @@ function createDatThemeRuntime(Host) {
   // Plugin runtimes share this DOM marker. The current version is parsed once; owner state is
   // cached and invalidated only by marker/root ownership mutations. Ownership
   // is claimed before this runtime mutates managed Discord DOM.
-  const VERSION = '4.2.1-beta.17.batman.2';
+  const VERSION = '4.2.1-beta.17.batman.3';
   const OWNER_ID = 'dat-theme-runtime-owner';
   const ROOT_OWNER_ATTR = 'data-dat-theme-owner-version';
   const ROOT_OWNER_INSTANCE_ATTR = 'data-dat-theme-owner-instance';
@@ -696,8 +696,8 @@ function createDatThemeRuntime(Host) {
   if (document.documentElement) {
     const initialOwner = readOwnerVersion();
     if (initialOwner.value && compareParsedVersions(initialOwner.parsed, VERSION_PARSED) >= 0) {
-      if (Host.logger && typeof Host.logger.warn === 'function') Host.logger.warn('A newer or equal Dat Theme runtime already owns this Discord view; this instance will not install a duplicate theme.');
-      return { blockedByOwner: true, start: function () { return false; }, stop: function () {}, onSwitch: function () {}, enterSafeMode: function () { const message = 'Dat Theme cannot enter safe mode from this copy because another Dat Theme runtime owns Discord. Disable the other copy first.'; if (Host && typeof Host.notify === 'function') Host.notify(message, 'warning', 10000); else if (Host.logger && typeof Host.logger.warn === 'function') Host.logger.warn(message); }, isBlockedByOwner: function () { return true; }, isInitialized: function () { return false; }, isPending: function () { return false; } };
+      if (Host.logger && typeof Host.logger.warn === 'function') Host.logger.warn('A newer or equal Batman Theme runtime already owns this Discord view; this instance will not install a duplicate theme.');
+      return { blockedByOwner: true, start: function () { return false; }, stop: function () {}, onSwitch: function () {}, enterSafeMode: function () { const message = 'Batman Theme cannot enter safe mode from this copy because another Batman Theme runtime owns Discord. Disable the other copy first.'; if (Host && typeof Host.notify === 'function') Host.notify(message, 'warning', 10000); else if (Host.logger && typeof Host.logger.warn === 'function') Host.logger.warn(message); }, isBlockedByOwner: function () { return true; }, isInitialized: function () { return false; }, isPending: function () { return false; } };
     }
   }
 
@@ -725,6 +725,15 @@ function createDatThemeRuntime(Host) {
   const BATMAN_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/d4d028b5f04e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp';
   // Pre-Batman hosted default for the existing LIGHT profiles (unchanged location).
   const LEGACY_LIGHT_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/desktop.jpeg';
+  // Extra Batman Theme assets, hosted as separate static files (no image bytes in the plugin).
+  // Bat-signal flash used for the time-locked mode transition (16:9 SVG).
+  const BAT_SIGNAL_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/bat-signal-flash-16x9.svg';
+  // Time-locked mode wallpapers. Expected names in the discord-bg repository; if a file is
+  // missing the wallpaper loader keeps the previous image instead of breaking the theme.
+  const JOKER_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/joker-gotham-cinematic.webp';
+  const CATWOMAN_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/catwoman-gotham-cinematic.webp';
+  // Alfred portrait shown in Alfred-style notices.
+  const ALFRED_PORTRAIT_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/alfred-pennyworth-comic-portrait.webp';
   const BATMAN_PRESET_ID = 'builtin:batman';
   const FONTS_URL =
     'https://fonts.googleapis.com/css2' +
@@ -1452,6 +1461,31 @@ code.inline, .hljs, pre code {
       },
       veil: { header: 0.62, sidebar: 0.64, chat: 0.66, members: 0.64, friends: 0.50, user: 0.72 },
       wallpaper: { url: '', brightness: 1, saturation: 1, blur: 0, dim: 0.10, positionX: 50, positionY: 50, scale: 'cover' }
+    },
+    // Time-locked Catwoman preset (auto 00:00-01:00 local time). Purple-free sleeker black/copper palette.
+    // timeLocked presets are excluded from manual pickers; the appearance controller applies them.
+    'builtin:catwoman': {
+      id: 'builtin:catwoman', kind: 'builtin', timeLocked: true, revision: '4.2.1-batman.3', name: 'Catwoman', mode: 'dark',
+      colors: {
+        canvas: '#07090a', surface: '#101416', elevated: '#171d20', text: '#f2f5f6',
+        textSecondary: '#c3cccf', textSubtle: '#94a0a3', accent: '#d4a256',
+        accentForeground: '#0a0c0d', selection: '#2b3639', border: '#3c474b',
+        status: '#ff6b6b', highlight: '#7fe3b0'
+      },
+      veil: { header: 0.60, sidebar: 0.62, chat: 0.64, members: 0.62, friends: 0.48, user: 0.70 },
+      wallpaper: { url: CATWOMAN_WALLPAPER_URL, brightness: 1, saturation: 1, blur: 0, dim: 0.16, positionX: 50, positionY: 45, scale: 'cover' }
+    },
+    // Time-locked Joker preset (auto 02:00-03:00 local time). Acid green + purple highlights on near-black.
+    'builtin:joker': {
+      id: 'builtin:joker', kind: 'builtin', timeLocked: true, revision: '4.2.1-batman.3', name: 'Joker', mode: 'dark',
+      colors: {
+        canvas: '#0d0710', surface: '#160d1b', elevated: '#1f1226', text: '#f5eefb',
+        textSecondary: '#c9b8d6', textSubtle: '#9d8aa9', accent: '#7dff4d',
+        accentForeground: '#071006', selection: '#3d2a4f', border: '#4a3559',
+        status: '#ff5c5c', highlight: '#a855f7'
+      },
+      veil: { header: 0.62, sidebar: 0.64, chat: 0.66, members: 0.64, friends: 0.50, user: 0.72 },
+      wallpaper: { url: JOKER_WALLPAPER_URL, brightness: 1, saturation: 1.05, blur: 0, dim: 0.18, positionX: 50, positionY: 45, scale: 'cover' }
     }
   };
 
@@ -1675,7 +1709,11 @@ code.inline, .hljs, pre code {
         manualProfileId: 'builtin:batman',
         lightProfileId: 'builtin:porcelain-gold',
         darkProfileId: 'builtin:batman',
-        schedule: { lightAt: '07:00', darkAt: '19:00' }
+        schedule: { lightAt: '07:00', darkAt: '19:00' },
+        effectsEnabled: true,
+        audioMuted: false,
+        audioVolume: 0.4,
+        alfredNotifications: true
       },
       // Kept as a compatibility mirror of the last manually selected profile.
       activeProfileId: 'builtin:batman',
@@ -1760,10 +1798,13 @@ code.inline, .hljs, pre code {
     if (typeof value !== 'string' || (!BUILTIN_PROFILES[value] && !/^user:[0-9a-f-]{16,64}$/i.test(value))) {
       throw new Error(name + ' must reference a built-in or custom profile.');
     }
+    if (BUILTIN_PROFILES[value] && BUILTIN_PROFILES[value].timeLocked) {
+      throw new Error(name + ' cannot reference a time-locked mode. Those windows are automatic.');
+    }
   }
   function validatePreferencesRecord(preferences) {
     if (!isPlainRecord(preferences)) throw new Error('Preferences must be a plain object.');
-    const booleanKeys = ['enabled', 'performanceMode', 'setupComplete', 'loadGoogleFonts', 'presetPaletteEnabled'];
+    const booleanKeys = ['enabled', 'performanceMode', 'setupComplete', 'loadGoogleFonts', 'presetPaletteEnabled', 'effectsEnabled', 'audioMuted', 'alfredNotifications'];
     booleanKeys.forEach(function (key) {
       if (preferences[key] !== undefined && typeof preferences[key] !== 'boolean') throw new Error('Preference ' + key + ' must be true or false.');
     });
@@ -1782,7 +1823,13 @@ code.inline, .hljs, pre code {
       if (preferences[key] !== undefined) validateProfilePreference(preferences[key], key);
     });
     if (preferences.schedule !== undefined) validateScheduleRecord(preferences.schedule);
-    const allowed = new Set(booleanKeys.concat(['settingsShortcut', 'presetPaletteShortcut', 'appearanceMode', 'manualProfileId', 'lightProfileId', 'darkProfileId', 'schedule']));
+    if (preferences.audioVolume !== undefined) {
+      if (typeof preferences.audioVolume !== 'number' || !Number.isFinite(preferences.audioVolume) ||
+          preferences.audioVolume < 0 || preferences.audioVolume > 1) {
+        throw new Error('The theme volume must be a number between 0 and 1.');
+      }
+    }
+    const allowed = new Set(booleanKeys.concat(['settingsShortcut', 'presetPaletteShortcut', 'appearanceMode', 'manualProfileId', 'lightProfileId', 'darkProfileId', 'schedule', 'audioVolume']));
     Object.keys(preferences).forEach(function (key) {
       if (!allowed.has(key) || key === '__proto__' || key === 'constructor' || key === 'prototype') throw new Error('Unsupported preference: ' + key);
     });
@@ -1847,7 +1894,7 @@ code.inline, .hljs, pre code {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return config;
     const sourceVersion = Number(raw.schemaVersion || 1);
     if (!Number.isInteger(sourceVersion) || sourceVersion < 1 || sourceVersion > 4) {
-      throw new Error('This configuration was created by a newer or unsupported Dat Theme version. It has not been overwritten.');
+      throw new Error('This configuration was created by a newer or unsupported Batman Theme version. It has not been overwritten.');
     }
     if (raw.preferences !== undefined) validatePreferencesRecord(raw.preferences);
     const preferences = raw.preferences && typeof raw.preferences === 'object' && !Array.isArray(raw.preferences) ? raw.preferences : {};
@@ -1864,6 +1911,10 @@ code.inline, .hljs, pre code {
     config.preferences.lightProfileId = preferences.lightProfileId || 'builtin:porcelain-gold';
     config.preferences.darkProfileId = preferences.darkProfileId || 'builtin:midnight';
     if (preferences.schedule) config.preferences.schedule = { lightAt: preferences.schedule.lightAt, darkAt: preferences.schedule.darkAt };
+    config.preferences.effectsEnabled = preferences.effectsEnabled !== false;
+    config.preferences.audioMuted = preferences.audioMuted === true;
+    config.preferences.alfredNotifications = preferences.alfredNotifications !== false;
+    config.preferences.audioVolume = Number.isFinite(Number(preferences.audioVolume)) ? Math.min(1, Math.max(0, Number(preferences.audioVolume))) : 0.4;
     if (raw.profiles && typeof raw.profiles === 'object' && !Array.isArray(raw.profiles)) {
       Object.keys(raw.profiles).slice(0, 100).forEach(function (id) {
         if (!/^user:[0-9a-f-]{16,64}$/i.test(id)) return;
@@ -1898,7 +1949,9 @@ code.inline, .hljs, pre code {
     });
     ['manualProfileId', 'lightProfileId', 'darkProfileId'].forEach(function (key) {
       const fallback = key === 'darkProfileId' ? 'builtin:midnight' : 'builtin:porcelain-gold';
-      if (!BUILTIN_PROFILES[config.preferences[key]] && !config.profiles[config.preferences[key]]) config.preferences[key] = key === 'manualProfileId' ? config.activeProfileId : fallback;
+      const candidateId = config.preferences[key];
+      const candidateProfile = BUILTIN_PROFILES[candidateId] || config.profiles[candidateId];
+      if (!candidateProfile || candidateProfile.timeLocked) config.preferences[key] = key === 'manualProfileId' ? config.activeProfileId : fallback;
     });
     config.activeProfileId = config.preferences.manualProfileId;
     config.schemaVersion = 4;
@@ -1920,7 +1973,7 @@ code.inline, .hljs, pre code {
     if (!isPlainRecord(raw)) throw new Error('Saved configuration is not a JSON object.');
     const sourceVersion = Number(raw.schemaVersion || 1);
     if (!Number.isInteger(sourceVersion) || sourceVersion < 1 || sourceVersion > 4) {
-      throw new Error('This configuration was created by a newer or unsupported Dat Theme version. It has not been overwritten.');
+      throw new Error('This configuration was created by a newer or unsupported Batman Theme version. It has not been overwritten.');
     }
     const warnings = [];
     const quarantine = [];
@@ -1933,7 +1986,7 @@ code.inline, .hljs, pre code {
     const candidate = Object.assign(Object.create(null), { schemaVersion: sourceVersion, activeProfileId: raw.activeProfileId, profiles: Object.create(null), assignments: Object.assign(Object.create(null), { servers: Object.create(null), dms: Object.create(null) }) });
     Object.keys(raw).forEach(function (key) { if (['schemaVersion', 'preferences', 'activeProfileId', 'profiles', 'assignments'].indexOf(key) === -1) warn(key, 'Unknown top-level configuration field was ignored.'); });
 
-    const allowedPrefs = ['enabled', 'settingsShortcut', 'performanceMode', 'setupComplete', 'floatingSettingsButton', 'loadGoogleFonts', 'presetPaletteEnabled', 'presetPaletteShortcut', 'appearanceMode', 'manualProfileId', 'lightProfileId', 'darkProfileId', 'schedule']; // floatingSettingsButton is accepted as a deprecated legacy field and ignored
+    const allowedPrefs = ['enabled', 'settingsShortcut', 'performanceMode', 'setupComplete', 'floatingSettingsButton', 'loadGoogleFonts', 'presetPaletteEnabled', 'presetPaletteShortcut', 'appearanceMode', 'manualProfileId', 'lightProfileId', 'darkProfileId', 'schedule', 'effectsEnabled', 'audioMuted', 'audioVolume', 'alfredNotifications']; // floatingSettingsButton is accepted as a deprecated legacy field and ignored
     if (raw.preferences !== undefined) {
       if (!isPlainRecord(raw.preferences)) {
         warn('preferences', 'The preferences record was invalid and defaults were used.');
@@ -1953,6 +2006,8 @@ code.inline, .hljs, pre code {
             try { validateScheduleRecord(value); } catch (_) { warn('preferences.' + key, 'Invalid schedule was ignored.'); return; }
             candidate.preferences.schedule = { lightAt: value.lightAt, darkAt: value.darkAt };
             return;
+          } else if (key === 'audioVolume') {
+            if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1) { warn('preferences.' + key, 'Invalid theme volume was ignored.'); return; }
           } else if (typeof value !== 'boolean') {
             warn('preferences.' + key, 'Expected a boolean; default was used.'); return;
           }
@@ -2127,7 +2182,7 @@ code.inline, .hljs, pre code {
     } catch (error) {
       configLoadError = String(error && error.message || error || 'Configuration could not be read or safely migrated.');
       if (saved) { try { localStorage.setItem(CONFIG_LOAD_RECOVERY_KEY, saved); } catch (_) {} }
-      if (window.console && console.warn) console.warn('[Dat Theme] Saved configuration was not changed; using temporary defaults. Open settings to export the recovery copy or explicitly start fresh.', error);
+      if (window.console && console.warn) console.warn('[Batman Theme] Saved configuration was not changed; using temporary defaults. Open settings to export the recovery copy or explicitly start fresh.', error);
     }
     return makeDefaultConfig();
   }
@@ -2145,7 +2200,7 @@ code.inline, .hljs, pre code {
       return true;
     } catch (error) {
       setSettingsStatus('Could not save settings. BetterDiscord plugin storage may be unavailable or full.', true);
-      if (window.console && console.warn) console.warn('[Dat Theme] Configuration save failed.', error);
+      if (window.console && console.warn) console.warn('[Batman Theme] Configuration save failed.', error);
       return false;
     }
   }
@@ -2158,7 +2213,7 @@ code.inline, .hljs, pre code {
       const message = 'Rollback of ' + key + ' failed during ' + operation + '.';
       recordDiagnosticError('storage-rollback', new Error(message + ' ' + String(rollbackError && rollbackError.message || rollbackError)));
       if (window.console && typeof window.console.warn === 'function') {
-        window.console.warn('[Dat Theme] ' + message, rollbackError);
+        window.console.warn('[Batman Theme] ' + message, rollbackError);
       }
       return false;
     }
@@ -2372,7 +2427,7 @@ code.inline, .hljs, pre code {
     check('Number badge / derived badge fill', badgeForeground, [badgeFill], c.highlight, true);
     check('Unread pill / derived badge fill', badgeForeground, [badgeFill], c.highlight, true);
     // Discord can assign mention text colors per role/user (including inline
-    // styles). Dat Theme deliberately preserves that native color, so it cannot
+    // styles). Batman Theme deliberately preserves that native color, so it cannot
     // honestly certify one foreground against the mention wash here.
     rows.push({ label: 'Inline mention / native Discord role color', status: 'unverified', pass: null,
       reason: 'Foreground is supplied by Discord per user/role; inspect the live conversation.' });
@@ -3135,7 +3190,7 @@ code.inline, .hljs, pre code {
     manualProfileId: 'builtin:porcelain-gold', lightProfileId: 'builtin:porcelain-gold',
     darkProfileId: 'builtin:midnight', systemPreference: 'unavailable',
     schedule: { lightAt: '07:00', darkAt: '19:00' }, nextTransition: null,
-    listenerActive: false, timerActive: false, lastError: ''
+    lockedWindow: '', listenerActive: false, timerActive: false, lastError: ''
   };
   let appearanceResolvedProfile = null;
   let appearanceMediaQuery = null;
@@ -3144,6 +3199,39 @@ code.inline, .hljs, pre code {
   let appearanceControllerStarted = false;
   let appearanceResumeListenerInstalled = false;
   let lastAppliedAppearanceKey = '';
+  let lastAnnouncedLockedWindow = '';
+  let previewRevertTimer = 0;
+  // Automatic, user-unchangeable time windows. They intentionally override manual,
+  // system, and scheduled appearance while active and then release automatically.
+  const LOCKED_MODE_WINDOWS = [
+    { id: 'catwoman', profileId: 'builtin:catwoman', start: '00:00', end: '01:00', label: 'Catwoman' },
+    { id: 'joker', profileId: 'builtin:joker', start: '02:00', end: '03:00', label: 'Joker' }
+  ];
+  function findActiveLockedWindow(date) {
+    const now = date || new Date();
+    const minute = now.getHours() * 60 + now.getMinutes();
+    for (let i = 0; i < LOCKED_MODE_WINDOWS.length; i++) {
+      const w = LOCKED_MODE_WINDOWS[i];
+      const start = parseScheduleTime(w.start);
+      const end = parseScheduleTime(w.end);
+      if (!start || !end) continue;
+      if (minute >= start.minutesOfDay && minute < end.minutesOfDay) return { window: w, end: end };
+    }
+    return null;
+  }
+  function nextLockedWindowBoundary(date) {
+    const now = date || new Date();
+    let best = null;
+    LOCKED_MODE_WINDOWS.forEach(function (w) {
+      [w.start, w.end].forEach(function (time) {
+        const parsed = parseScheduleTime(time);
+        if (!parsed) return;
+        const when = localTimeOnOrAfter(now, parsed, true);
+        if (when && (!best || when.getTime() < best.getTime())) best = when;
+      });
+    });
+    return best;
+  }
 
   function profileForAppearanceMode(profile, mode) {
     if (!profile) return null;
@@ -3233,7 +3321,7 @@ code.inline, .hljs, pre code {
   }
   function armAppearanceScheduleTimer() {
     clearAppearanceScheduleTimer();
-    if (!appearanceControllerStarted || appearanceState.selectedMode !== 'scheduled' || !appearanceState.nextTransition || document.hidden) return;
+    if (!appearanceControllerStarted || !appearanceState.nextTransition || document.hidden) return;
     const delay = Math.max(0, appearanceState.nextTransition.getTime() - Date.now()) + 50;
     appearanceScheduleTimer = window.setTimeout(function () {
       appearanceScheduleTimer = 0;
@@ -3290,6 +3378,23 @@ code.inline, .hljs, pre code {
     }
     if (resolved.warning) appearanceState.lastError = resolved.warning;
     appearanceState.effectiveMode = resolved.profile.mode;
+    const activeLocked = findActiveLockedWindow(new Date());
+    appearanceState.lockedWindow = activeLocked ? activeLocked.window.id : '';
+    if (activeLocked) {
+      const lockedProfile = getProfile(activeLocked.window.profileId) || BUILTIN_PROFILES[activeLocked.window.profileId];
+      if (lockedProfile) {
+        resolved = { profile: profileForAppearanceMode(lockedProfile, 'dark') || lockedProfile, warning: '' };
+        appearanceState.lastError = '';
+        appearanceState.effectiveMode = resolved.profile.mode;
+        const endLabel = String(activeLocked.end.hours).padStart(2, '0') + ':' + String(activeLocked.end.minutes).padStart(2, '0');
+        appearanceState.reason = 'Time-locked: ' + activeLocked.window.label + ' (until ' + endLabel + ')';
+        appearanceState.nextTransition = localTimeOnOrAfter(new Date(), activeLocked.end, true);
+      }
+    }
+    const nextLockedBoundary = nextLockedWindowBoundary(new Date());
+    if (nextLockedBoundary && (!appearanceState.nextTransition || nextLockedBoundary.getTime() < appearanceState.nextTransition.getTime())) {
+      appearanceState.nextTransition = nextLockedBoundary;
+    }
     return resolved.profile;
   }
   function syncAppearanceController(options) {
@@ -3297,13 +3402,37 @@ code.inline, .hljs, pre code {
     const globalProfile = describeAppearanceResolution();
     appearanceResolvedProfile = globalProfile;
     appearanceResolvedProfileId = globalProfile.id;
-    const profile = resolveContextProfile(globalProfile, getCurrentContext());
+    const profile = appearanceState.lockedWindow ? globalProfile : resolveContextProfile(globalProfile, getCurrentContext());
     contextResolvedProfile = profile;
     const applicationKey = profileCacheKey(profile) + '|context:' + contextState.key + '|enabled:' + (enabled ? '1' : '0');
     if (enabled && (opts.force || applicationKey !== lastAppliedAppearanceKey)) {
       applyProfileTheme(profile);
       setProfileWallpaper(profile.wallpaper.url, false);
       lastAppliedAppearanceKey = applicationKey;
+      const lockedId = appearanceState.lockedWindow || '';
+      if (lockedId !== lastAnnouncedLockedWindow) {
+        const previousLockedId = lastAnnouncedLockedWindow;
+        const enteredLockedWindow = lockedId !== '';
+        lastAnnouncedLockedWindow = lockedId;
+        if (!enteredLockedWindow && previousLockedId && enabled) {
+          try {
+            const endedLabel = previousLockedId === 'catwoman' ? 'Catwoman' : 'Joker';
+            showAlfredToast('The ' + endedLabel + ' window has ended, sir. Your usual appearance is restored.', 'info', 12000, true);
+          } catch (_) {}
+        }
+        if (enteredLockedWindow && enabled) {
+          if (appConfig.preferences.effectsEnabled !== false) { runCapeSweep(); triggerBatSignal(); }
+          playThemeSound(lockedId === 'catwoman' ? 'catwoman' : 'joker');
+          try {
+            const windowLabel = lockedId === 'catwoman' ? 'Catwoman' : 'Joker';
+            const endsAt = appearanceState.nextTransition
+              ? appearanceState.nextTransition.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+              : '';
+            showAlfredToast('The ' + windowLabel + ' window is now in effect' + (endsAt ? ' until ' + endsAt : '') + ', and it cannot be changed before it ends.', 'info', 14000, true);
+          } catch (_) {}
+        }
+      }
+      if (previewRevertTimer) { window.clearTimeout(previewRevertTimer); previewRevertTimer = 0; }
     }
     armAppearanceScheduleTimer();
     refreshSettingsUI();
@@ -3324,6 +3453,303 @@ code.inline, .hljs, pre code {
   function onAppearanceVisibilityChange() {
     if (document.hidden) clearAppearanceScheduleTimer();
     else if (appearanceControllerStarted) syncAppearanceController();
+  }
+
+  /* ==================================================================
+   * BATMAN THEME — time-locked transitions, theme sounds, Alfred notices
+   * ================================================================== */
+  const REDUCED_MOTION_QUERY = (typeof window.matchMedia === 'function') ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let transientEffectNodes = [];
+  function transientEffectsAllowed() {
+    return enabled && !appConfig.preferences.performanceMode && !(REDUCED_MOTION_QUERY && REDUCED_MOTION_QUERY.matches);
+  }
+  function registerTransientNode(node, lifetimeMs) {
+    transientEffectNodes.push(node);
+    window.setTimeout(function () {
+      const index = transientEffectNodes.indexOf(node);
+      if (index !== -1) transientEffectNodes.splice(index, 1);
+      try { node.remove(); } catch (_) {}
+    }, Math.max(0, lifetimeMs) + 80);
+  }
+  function clearTransientEffects() {
+    transientEffectNodes.forEach(function (node) { try { node.remove(); } catch (_) {} });
+    transientEffectNodes = [];
+  }
+  function triggerBatSignal() {
+    if (!transientEffectsAllowed() || !document.body) return;
+    const node = document.createElement('div');
+    node.id = 'dat-bat-signal-fx';
+    node.setAttribute('aria-hidden', 'true');
+    node.style.position = 'fixed';
+    node.style.inset = '0';
+    node.style.zIndex = '2147483000';
+    node.style.pointerEvents = 'none';
+    node.style.backgroundImage = 'url("' + BAT_SIGNAL_URL + '")';
+    node.style.backgroundSize = 'cover';
+    node.style.backgroundPosition = 'center';
+    node.style.backgroundRepeat = 'no-repeat';
+    node.style.mixBlendMode = 'screen';
+    node.style.opacity = '0';
+    document.body.appendChild(node);
+    registerTransientNode(node, 2300);
+    try {
+      node.animate([
+        { opacity: 0, transform: 'scale(0.92)' },
+        { opacity: 0.95, transform: 'scale(1)', offset: 0.22 },
+        { opacity: 0.85, transform: 'scale(1.02)', offset: 0.55 },
+        { opacity: 0, transform: 'scale(1.06)' }
+      ], { duration: 2200, easing: 'ease-out' });
+    } catch (_) { node.style.opacity = '0.75'; }
+  }
+  function runCapeSweep() {
+    if (!transientEffectsAllowed() || !document.body) return;
+    const node = document.createElement('div');
+    node.id = 'dat-cape-fx';
+    node.setAttribute('aria-hidden', 'true');
+    node.style.position = 'fixed';
+    node.style.inset = '-20%';
+    node.style.zIndex = '2147482999';
+    node.style.pointerEvents = 'none';
+    node.style.background = 'linear-gradient(115deg, rgba(0,0,0,0) 38%, rgba(8,9,12,0.55) 50%, rgba(0,0,0,0) 62%)';
+    node.style.opacity = '0';
+    document.body.appendChild(node);
+    registerTransientNode(node, 700);
+    try {
+      node.animate([
+        { opacity: 0, transform: 'translateX(-45%) skewX(-8deg)' },
+        { opacity: 0.9, transform: 'translateX(5%) skewX(-8deg)', offset: 0.5 },
+        { opacity: 0, transform: 'translateX(45%) skewX(-8deg)' }
+      ], { duration: 650, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    } catch (_) {}
+  }
+
+  let themeAudioContext = null;
+  let themeAudioMaster = null;
+  let themeAudioUnlockArmed = false;
+  function themeAudioPrefs() {
+    const prefs = appConfig.preferences || {};
+    const volume = typeof prefs.audioVolume === 'number' && Number.isFinite(prefs.audioVolume) ? prefs.audioVolume : 0.4;
+    return { muted: prefs.audioMuted === true, volume: Math.min(1, Math.max(0, volume)) };
+  }
+  function ensureThemeAudio() {
+    if (themeAudioContext) {
+      if (themeAudioContext.state === 'suspended' && typeof themeAudioContext.resume === 'function') { try { themeAudioContext.resume(); } catch (_) {} }
+      return themeAudioContext;
+    }
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return null;
+    try {
+      themeAudioContext = new Ctor();
+      themeAudioMaster = themeAudioContext.createGain();
+      themeAudioMaster.gain.value = 1;
+      themeAudioMaster.connect(themeAudioContext.destination);
+    } catch (_) { themeAudioContext = null; themeAudioMaster = null; }
+    return themeAudioContext;
+  }
+  function armThemeAudioUnlock() {
+    if (themeAudioUnlockArmed) return;
+    themeAudioUnlockArmed = true;
+    const unlock = function () {
+      try { ensureThemeAudio(); } catch (_) {}
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+    };
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+  }
+  function synthVoice(ctx, dest, type, startAt, duration, peak, options) {
+    const opts = options || {};
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(1, opts.from || 440), startAt);
+    if (opts.to) osc.frequency.exponentialRampToValueAtTime(Math.max(1, opts.to), startAt + duration);
+    if (opts.detune) osc.detune.setValueAtTime(opts.detune, startAt);
+    gain.gain.setValueAtTime(0.0001, startAt);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), startAt + Math.min(0.05, duration * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+    osc.connect(gain);
+    gain.connect(dest);
+    osc.start(startAt);
+    osc.stop(startAt + duration + 0.05);
+    return { osc: osc, gain: gain };
+  }
+  // Short synthesized stingers used when no hosted sample is configured. They are
+  // intentionally quiet and short; replace by pointing a sample URL at the bus.
+  function playThemeSound(name) {
+    const prefs = themeAudioPrefs();
+    if (prefs.muted || prefs.volume <= 0.001) return;
+    const ctx = ensureThemeAudio();
+    if (!ctx || !themeAudioMaster) return;
+    try {
+      const now = ctx.currentTime + 0.01;
+      const bus = ctx.createGain();
+      bus.gain.value = prefs.volume * 0.42;
+      bus.connect(themeAudioMaster);
+      if (name === 'joker') {
+        synthVoice(ctx, bus, 'sawtooth', now, 0.85, 0.5, { from: 196, to: 98 });
+        synthVoice(ctx, bus, 'triangle', now + 0.02, 0.75, 0.28, { from: 294, to: 147, detune: 12 });
+        synthVoice(ctx, bus, 'square', now + 0.42, 0.22, 0.18, { from: 130, to: 62 });
+      } else if (name === 'catwoman') {
+        const purr = synthVoice(ctx, bus, 'triangle', now, 0.9, 0.32, { from: 330, to: 196 });
+        try {
+          const lfo = ctx.createOscillator();
+          const lfoGain = ctx.createGain();
+          lfo.frequency.value = 11;
+          lfoGain.gain.value = 0.16;
+          lfo.connect(lfoGain);
+          lfoGain.connect(purr.gain);
+          lfo.start(now);
+          lfo.stop(now + 0.9);
+        } catch (_) {}
+        synthVoice(ctx, bus, 'sine', now + 0.05, 0.7, 0.18, { from: 660, to: 440 });
+      } else if (name === 'batsignal') {
+        synthVoice(ctx, bus, 'sine', now, 0.8, 0.38, { from: 784, to: 196 });
+        synthVoice(ctx, bus, 'triangle', now + 0.06, 0.7, 0.16, { from: 1568, to: 392 });
+        synthVoice(ctx, bus, 'sine', now + 0.5, 0.25, 0.24, { from: 120, to: 60 });
+      } else if (name === 'alfred') {
+        synthVoice(ctx, bus, 'sine', now, 0.55, 0.34, { from: 880, to: 880 });
+        synthVoice(ctx, bus, 'sine', now + 0.18, 0.55, 0.26, { from: 1318, to: 1318 });
+        synthVoice(ctx, bus, 'sine', now + 0.05, 0.5, 0.1, { from: 1760, to: 1760 });
+      }
+      window.setTimeout(function () { try { bus.disconnect(); } catch (_) {} }, 1600);
+    } catch (_) {}
+  }
+  function removeAlfredToastContainer() {
+    const host = document.getElementById('dat-alfred-toasts');
+    if (host) { try { host.remove(); } catch (_) {} }
+  }
+  // Alfred-style notice for THIS theme's own messages. Discord-native notifications
+  // are not intercepted; when the option is off this falls back to BetterDiscord toasts.
+  function showAlfredToast(message, type, timeout, silent) {
+    try {
+      if (!document.body) return false;
+      if (appConfig.preferences.alfredNotifications === false) {
+        if (Host && typeof Host.fallbackToast === 'function') return Host.fallbackToast(message, type, timeout);
+        return false;
+      }
+      let host = document.getElementById('dat-alfred-toasts');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'dat-alfred-toasts';
+        host.setAttribute('role', 'region');
+        host.setAttribute('aria-label', 'Batman Theme notices');
+        host.style.position = 'fixed';
+        host.style.right = '18px';
+        host.style.bottom = '18px';
+        host.style.zIndex = '2147483002';
+        host.style.display = 'flex';
+        host.style.flexDirection = 'column';
+        host.style.gap = '10px';
+        host.style.maxWidth = '360px';
+        host.style.pointerEvents = 'none';
+        document.body.appendChild(host);
+      }
+      const card = document.createElement('div');
+      card.className = 'dat-alfred-toast';
+      card.setAttribute('role', 'status');
+      card.style.pointerEvents = 'auto';
+      card.style.display = 'flex';
+      card.style.alignItems = 'center';
+      card.style.gap = '10px';
+      card.style.padding = '10px 12px';
+      card.style.borderRadius = '12px';
+      card.style.border = '1px solid rgba(201,164,0,0.65)';
+      card.style.background = 'rgba(12,14,18,0.94)';
+      card.style.color = '#eceff4';
+      card.style.boxShadow = '0 8px 24px rgba(0,0,0,0.45)';
+      card.style.fontFamily = 'var(--font-primary, "Zen Maru Gothic", system-ui, sans-serif)';
+      card.style.webkitTextStroke = '0.2px #C9A400';
+      const avatar = document.createElement('img');
+      avatar.src = ALFRED_PORTRAIT_URL;
+      avatar.alt = '';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.style.width = '36px';
+      avatar.style.height = '36px';
+      avatar.style.borderRadius = '50%';
+      avatar.style.objectFit = 'cover';
+      avatar.style.flex = '0 0 auto';
+      avatar.style.border = '1px solid rgba(201,164,0,0.5)';
+      avatar.addEventListener('error', function () { try { avatar.style.display = 'none'; } catch (_) {} });
+      const body = document.createElement('div');
+      body.style.flex = '1 1 auto';
+      body.style.minWidth = '0';
+      const title = document.createElement('strong');
+      title.textContent = 'Alfred';
+      title.style.display = 'block';
+      title.style.color = '#e6c84a';
+      title.style.fontSize = '12px';
+      title.style.letterSpacing = '0.04em';
+      title.style.textTransform = 'uppercase';
+      const text = document.createElement('div');
+      text.textContent = String(message);
+      text.style.fontSize = '13px';
+      text.style.lineHeight = '1.35';
+      text.style.wordBreak = 'break-word';
+      body.appendChild(title);
+      body.appendChild(text);
+      const dismiss = document.createElement('button');
+      dismiss.type = 'button';
+      dismiss.textContent = '\u2715';
+      dismiss.setAttribute('aria-label', 'Dismiss Alfred notice');
+      dismiss.style.background = 'transparent';
+      dismiss.style.border = '0';
+      dismiss.style.color = '#c8cdd6';
+      dismiss.style.cursor = 'pointer';
+      dismiss.style.fontSize = '14px';
+      dismiss.style.padding = '2px 4px';
+      card.appendChild(avatar);
+      card.appendChild(body);
+      card.appendChild(dismiss);
+      host.appendChild(card);
+      if (silent !== true) playThemeSound('alfred');
+      const lifetime = typeof timeout === 'number' && timeout > 0 ? timeout : 9000;
+      const timer = window.setTimeout(function () { try { card.remove(); } catch (_) {} }, lifetime);
+      dismiss.addEventListener('click', function () { window.clearTimeout(timer); try { card.remove(); } catch (_) {} });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  function onThemeAudioMuteToggle(event) {
+    if (runtimeSurrendered || !isRuntimeOwner()) return;
+    const altGraph = typeof event.getModifierState === 'function' && event.getModifierState('AltGraph');
+    if (event.repeat || event.metaKey || altGraph || !event.ctrlKey || !event.shiftKey || event.altKey) return;
+    if (String(event.key || '').toLowerCase() !== 'm' && String(event.code || '').toLowerCase() !== 'keym') return;
+    event.preventDefault();
+    appConfig.preferences.audioMuted = !appConfig.preferences.audioMuted;
+    saveConfig();
+    refreshSettingsUI();
+    setSettingsStatus(appConfig.preferences.audioMuted ? 'Theme sounds muted (Ctrl+Shift+M).' : 'Theme sounds unmuted (Ctrl+Shift+M).');
+  }
+  function previewLockedMode(profileId) {
+    const profile = getProfile(profileId);
+    if (!profile) { setSettingsStatus('That time-locked mode is unavailable.', true); return; }
+    if (!enabled) { setSettingsStatus('Enable the theme before previewing a locked mode.', true); return; }
+    if (appearanceState.lockedWindow) {
+      setSettingsStatus('A time-locked window is active right now, so previews cannot override it. Try again after it ends.', true);
+      return;
+    }
+    applyProfileTheme(profile);
+    setProfileWallpaper(profile.wallpaper.url, false);
+    if (appConfig.preferences.effectsEnabled !== false) { runCapeSweep(); triggerBatSignal(); }
+    playThemeSound(profileId === 'builtin:catwoman' ? 'catwoman' : 'joker');
+    setSettingsStatus(profile.name + ' preview for 6 seconds. The real window is automatic and cannot be changed.');
+    if (previewRevertTimer) window.clearTimeout(previewRevertTimer);
+    previewRevertTimer = window.setTimeout(function () {
+      previewRevertTimer = 0;
+      try { syncAppearanceController({ force: true }); } catch (_) {}
+    }, 6000);
+  }
+  function teardownBatmanEffects() {
+    clearTransientEffects();
+    if (previewRevertTimer) { window.clearTimeout(previewRevertTimer); previewRevertTimer = 0; }
+    removeAlfredToastContainer();
+    if (themeAudioContext) {
+      try { themeAudioContext.close(); } catch (_) {}
+      themeAudioContext = null;
+      themeAudioMaster = null;
+    }
   }
 
   const profileUndoStack = [];
@@ -3376,7 +3802,8 @@ code.inline, .hljs, pre code {
     getProfile: getProfile,
     getActive: getActiveProfile,
     setActive: function (id) {
-      if (!getProfile(id)) return false;
+      const target = getProfile(id);
+      if (!target || target.timeLocked) return false;
       appConfig.activeProfileId = id;
       appConfig.preferences.manualProfileId = id;
       profileUndoStack.length = 0; profileRedoStack.length = 0; lastProfileHistory = null;
@@ -3565,7 +3992,7 @@ code.inline, .hljs, pre code {
     const observers = (themeRootObservers ? themeRootObservers.size : 0) + (managedStyleObservers ? managedStyleObservers.size : 0) + [rootObserver, headObserver, bodyObserver, ownerObserver, rootWaitObserver].filter(Boolean).length;
     const graphicsInfo = readGraphicsInfo();
     output.textContent = [
-      'Dat Theme ' + VERSION,
+      'Batman Theme ' + VERSION,
       'Owner: ' + (isRuntimeOwner() ? 'current' : 'not current'),
       'Theme: ' + (enabled ? 'enabled' : 'disabled'),
       'Profile: ' + active.name + ' (' + active.mode + ')',
@@ -3716,7 +4143,9 @@ code.inline, .hljs, pre code {
     const assignment = getContextAssignment(current);
     if (!assignment) return globalProfile;
     contextState.assignedProfileId = assignment.profileId;
-    const assigned = getProfile(assignment.profileId);
+    const assignedRecord = getProfile(assignment.profileId);
+    // Time-locked presets can never be pinned to a server, DM, or channel.
+    const assigned = assignedRecord && assignedRecord.timeLocked ? null : assignedRecord;
     let base = globalProfile;
     if (!assigned) {
       contextState.warning = 'The assigned profile is missing. Global appearance is being used with this context\'s valid independent overrides; the assignment was preserved.';
@@ -3730,11 +4159,13 @@ code.inline, .hljs, pre code {
       }
     }
     const overrides = assignment.overrides || { colors: {}, veil: {}, wallpaper: {} };
-    return Object.assign({}, base, {
+    const merged = Object.assign({}, base, {
       colors: Object.assign({}, base.colors, overrides.colors || {}),
       veil: Object.assign({}, base.veil, overrides.veil || {}),
       wallpaper: Object.assign({}, base.wallpaper || {}, overrides.wallpaper || {})
     });
+    delete merged.timeLocked;
+    return merged;
   }
 
   function ensureSettingsStyle() {
@@ -3817,6 +4248,7 @@ code.inline, .hljs, pre code {
     }).concat(Object.keys(appConfig.profiles).map(function (id) {
       return { id: id, name: appConfig.profiles[id].name + ' · custom', profile: appConfig.profiles[id] };
     })).filter(function (option) {
+      if (option.profile && option.profile.timeLocked) return false;
       return !mode || !!profileForAppearanceMode(option.profile, mode);
     });
     return options.map(function (o) { return '<option value="' + o.id.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">' + o.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</option>'; }).join('');
@@ -3836,7 +4268,7 @@ code.inline, .hljs, pre code {
       card.className = 'dt-action-card';
       card.setAttribute('role', opts.input ? 'dialog' : 'alertdialog');
       card.setAttribute('aria-modal', 'true');
-      const title = document.createElement('h3'); title.id = 'dt-action-dialog-title'; title.textContent = opts.title || 'Dat Theme';
+      const title = document.createElement('h3'); title.id = 'dt-action-dialog-title'; title.textContent = opts.title || 'Batman Theme';
       card.setAttribute('aria-labelledby', title.id);
       const message = document.createElement('p'); message.textContent = opts.message || '';
       card.appendChild(title); card.appendChild(message);
@@ -3896,18 +4328,20 @@ code.inline, .hljs, pre code {
     overlay.hidden = true;
     overlay.innerHTML = `
       <section id="dat-theme-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="dat-theme-settings-title" tabindex="-1">
-        <div class="dt-top"><div><h2 id="dat-theme-settings-title">Dat Theme Settings</h2><p id="dat-theme-context">Global appearance</p></div><button type="button" id="dt-close" aria-label="Close Dat Theme settings">Close ✕</button></div>
-        <div id="dt-first-run" class="dt-section" hidden><h3>Welcome to Dat Theme</h3><p>Choose a starting appearance. You can customize colors and wallpaper later. Reopen these settings anytime with <span id="dt-welcome-shortcut">Alt+Shift+T</span>.</p><div class="dt-grid"><label class="dt-field">Starting preset<select id="dt-welcome-preset"><option value="builtin:batman" selected>Batman</option><option value="builtin:porcelain-gold">Porcelain Gold</option><option value="builtin:midnight">Midnight</option><option value="builtin:minimal">Minimal</option><option value="builtin:clarity">Clarity</option></select></label><label class="dt-field">Mode<select id="dt-welcome-mode"><option value="light">Light</option><option value="dark" selected>Dark</option></select></label></div><label class="dt-field">Optional wallpaper image URL<input id="dt-welcome-wallpaper" type="url" placeholder="https://example.com/background.jpg" autocomplete="url"></label><div class="dt-actions"><button id="dt-welcome-apply" type="button">Use this appearance</button><button id="dt-welcome-skip" type="button">Skip setup</button></div></div>
+        <div class="dt-top"><div><h2 id="dat-theme-settings-title">Batman Theme Settings</h2><p id="dat-theme-context">Global appearance</p></div><button type="button" id="dt-close" aria-label="Close Batman Theme settings">Close ✕</button></div>
+        <div id="dt-first-run" class="dt-section" hidden><h3>Welcome to Batman Theme</h3><p>Choose a starting appearance. You can customize colors and wallpaper later. Reopen these settings anytime with <span id="dt-welcome-shortcut">Alt+Shift+T</span>.</p><div class="dt-grid"><label class="dt-field">Starting preset<select id="dt-welcome-preset"><option value="builtin:batman" selected>Batman</option><option value="builtin:porcelain-gold">Porcelain Gold</option><option value="builtin:midnight">Midnight</option><option value="builtin:minimal">Minimal</option><option value="builtin:clarity">Clarity</option></select></label><label class="dt-field">Mode<select id="dt-welcome-mode"><option value="light">Light</option><option value="dark" selected>Dark</option></select></label></div><label class="dt-field">Optional wallpaper image URL<input id="dt-welcome-wallpaper" type="url" placeholder="https://example.com/background.jpg" autocomplete="url"></label><div class="dt-actions"><button id="dt-welcome-apply" type="button">Use this appearance</button><button id="dt-welcome-skip" type="button">Skip setup</button></div></div>
         <div class="dt-section"><h3>Appearance profile</h3><div class="dt-grid"><label class="dt-field">Active profile<select id="dt-profile-select"></select></label><label class="dt-field">Color mode<select id="dt-mode"><option value="light">Light</option><option value="dark">Dark</option></select><span class="dt-small">Each mode remembers its own colors and veils. Wallpaper URL and adjustments are shared across modes.</span></label></div><div class="dt-actions" style="margin-top:10px"><button id="dt-duplicate" type="button">Duplicate to edit</button><button id="dt-rename" type="button">Rename</button><button id="dt-delete" type="button">Delete profile</button><button id="dt-reset-profile" type="button">Reset to preset</button><button id="dt-undo" type="button" disabled>Undo</button><button id="dt-redo" type="button" disabled>Redo</button></div><p class="dt-small" id="dt-profile-note">Built-in presets are read-only. Duplicate one to customize it.</p></div>
         <div class="dt-section"><h3>Automatic Appearance</h3><div class="dt-grid"><label class="dt-field">Appearance mode<select id="dt-appearance-mode"><option value="manual">Manual</option><option value="system">System preference</option><option value="scheduled">Scheduled</option></select></label><label class="dt-field">Light profile<select id="dt-light-profile"></select></label><label class="dt-field">Dark profile<select id="dt-dark-profile"></select></label><label class="dt-field">Light starts at<input id="dt-light-at" type="time" value="07:00" required></label><label class="dt-field">Dark starts at<input id="dt-dark-at" type="time" value="19:00" required></label></div><p id="dt-appearance-effective" class="dt-small" aria-live="polite"></p><p id="dt-appearance-next" class="dt-small"></p><p id="dt-appearance-warning" class="dt-small dt-warning" role="status"></p><p class="dt-small">Manual preserves your selected profile. System follows your operating system. Scheduled uses local wall-clock time, including midnight and daylight-saving transitions. Returning to Manual restores your manual profile.</p></div>
-        <div class="dt-section"><h3>Contextual customization</h3><p id="dt-context-assignment-label" class="dt-small"></p><div class="dt-grid"><label class="dt-field">Assigned base profile<select id="dt-context-profile"></select></label></div><label class="dt-field">Sparse overrides JSON<textarea id="dt-context-overrides" rows="5" spellcheck="false" placeholder='{"colors":{"accent":"#4a73c6"},"veil":{"chat":0.4},"wallpaper":{"dim":0.2}}'></textarea></label><p class="dt-small">Only supplied fields replace the assigned profile. Allowed sections: colors, veil, wallpaper. Leave overrides as {} for none. Server profiles inherit across channels, threads, forums, voice, and stage views; DM profiles use the conversation channel ID.</p><div class="dt-actions"><button id="dt-context-save" type="button">Save context assignment</button><button id="dt-context-remove" type="button">Remove assignment</button></div><p id="dt-context-warning" class="dt-small dt-warning" role="status"></p></div>
+        <div class="dt-section"><h3>Time-locked modes</h3><p class="dt-small">These automatic windows are built in and cannot be changed or disabled. During each window the matching profile takes over (overriding manual, system, and scheduled appearance and any per-server/DM assignment), then your normal appearance returns automatically.</p><ul class="dt-small" style="margin:6px 0 10px;padding-left:18px"><li><strong>Catwoman</strong> - 12:00 AM to 1:00 AM (00:00-01:00)</li><li><strong>Joker</strong> - 2:00 AM to 3:00 AM (02:00-03:00)</li></ul><p id="dt-locked-status" class="dt-small" aria-live="polite"></p><div class="dt-actions"><button id="dt-preview-catwoman" type="button">Preview Catwoman (6s)</button><button id="dt-preview-joker" type="button">Preview Joker (6s)</button></div></div>
+         <div class="dt-section"><h3>Transitions, sounds, and Alfred notices</h3><div class="dt-grid"><label class="dt-field"><span><input id="dt-effects-enabled" type="checkbox"> Bat-signal and cape transition effects</span></label><label class="dt-field"><span><input id="dt-audio-muted" type="checkbox"> Mute theme sounds (Ctrl+Shift+M)</span></label><label class="dt-field">Theme volume<input id="dt-audio-volume" type="range" min="0" max="100" step="1" value="40"></label><label class="dt-field"><span><input id="dt-alfred-notifications" type="checkbox"> Alfred-style notices for this theme</span></label></div><p class="dt-small">Effects and sounds play when a time-locked mode starts. Sounds are short synthesized placeholders that respect the volume and mute settings. Alfred restyles this theme's own messages only; Discord's own notifications are never intercepted.</p></div>
+         <div class="dt-section"><h3>Contextual customization</h3><p id="dt-context-assignment-label" class="dt-small"></p><div class="dt-grid"><label class="dt-field">Assigned base profile<select id="dt-context-profile"></select></label></div><label class="dt-field">Sparse overrides JSON<textarea id="dt-context-overrides" rows="5" spellcheck="false" placeholder='{"colors":{"accent":"#4a73c6"},"veil":{"chat":0.4},"wallpaper":{"dim":0.2}}'></textarea></label><p class="dt-small">Only supplied fields replace the assigned profile. Allowed sections: colors, veil, wallpaper. Leave overrides as {} for none. Server profiles inherit across channels, threads, forums, voice, and stage views; DM profiles use the conversation channel ID.</p><div class="dt-actions"><button id="dt-context-save" type="button">Save context assignment</button><button id="dt-context-remove" type="button">Remove assignment</button></div><p id="dt-context-warning" class="dt-small dt-warning" role="status"></p></div>
         <div class="dt-section"><h3>Profile share codes</h3><div class="dt-actions"><button id="dt-share-create" type="button">Create code for editor profile</button></div><label class="dt-field">Share code output<input id="dt-share-output" type="text" readonly></label><label class="dt-field">Paste a dtp1: share code<textarea id="dt-share-input" rows="3" spellcheck="false"></textarea></label><div class="dt-actions"><button id="dt-share-preview" type="button">Validate and preview</button><button id="dt-share-import" type="button" disabled>Import profile</button></div><label class="dt-field"><span><input id="dt-share-allow-wallpaper" type="checkbox"> Allow this import to use and load its wallpaper URL</span></label><p id="dt-share-preview-text" class="dt-small" aria-live="polite">Share codes contain no account, guild, channel, or assignment data. Wallpaper URLs are never fetched during validation or preview.</p></div>
         <div class="dt-section"><h3>Colors</h3><div class="dt-grid" id="dt-colors"></div><p class="dt-small" id="dt-contrast" aria-live="polite"></p><div id="dt-preview" style="margin-top:10px;padding:14px;border-radius:10px;border:1px solid #bdc9da"><strong>Preview message</strong><p>This is an example of profile text and surface colors.</p><button type="button">Accent button</button></div><p class="dt-small">Contrast feedback covers known solid color pairs only. Text over arbitrary wallpaper images is not measured.</p></div>
         <div class="dt-section"><h3>Wallpaper</h3><label class="dt-field">Direct HTTPS image URL<input id="dt-wallpaper-url" type="url" placeholder="https://example.com/background.jpg" autocomplete="url"></label><p id="dt-wallpaper-url-status" class="dt-small" aria-live="polite"></p><div class="dt-actions" style="margin-top:10px"><button id="dt-wallpaper-apply" type="button">Apply image link</button><button id="dt-wallpaper-cancel" type="button" disabled>Cancel loading</button><button id="dt-wallpaper-reset" type="button">Use profile default background</button></div><p class="dt-small">Use a direct HTTPS image link, not a webpage. Desktop wallpaper requests use HTTPS without Discord account cookies or referrer headers. Redirects are not followed automatically; each destination is checked before the next request. Public-looking HTTPS hostnames only; IP literals, local/reserved names, nonstandard ports, unsafe redirects, and more than three redirect hops are rejected. DNS rebinding mitigation: all DNS answers are checked for public IPv4/IPv6 addresses and only the vetted result is passed to the HTTPS socket. This still depends on the desktop runtime honoring Node’s lookup option; live host verification is pending. Downloads are limited to 8 MB. Static PNG, single-frame GIF, non-animated WebP, BMP, JPEG and eligible AVIF are supported. Animated PNG/APNG, multi-frame GIF, animated WebP, AVIF sequences, and AVIF grid/overlay/identity-derived images are rejected before browser decoding. Image limits are 8,192 pixels per side and 16 megapixels. AVIF limits are based on declared ispe container dimensions; the AV1 coded sequence header is not independently parsed, so malicious AVIF streams may not be fully bounded by this metadata check. The desktop build does not use a direct-image fallback if Blob loading is blocked by Discord CSP. If the desktop HTTPS adapter is unavailable or safety checks fail, the previous wallpaper stays in place. Each load has a 15-second total limit and can be cancelled.</p><div class="dt-grid" id="dt-wallpaper-controls"></div><div class="dt-grid" id="dt-veils"></div></div>
         <div class="dt-section"><h3>Backup and restore</h3><div class="dt-actions"><button id="dt-export" type="button">Export configuration JSON</button><label class="dt-field">Import JSON<input id="dt-import" type="file" accept="application/json,.json"></label><button id="dt-restore-backup" type="button">Restore pre-import backup</button></div><p class="dt-small">Exports include profiles, preferences, and assignments. Wallpaper URLs are included; external image files are not downloaded.</p><div id="dt-config-recovery" hidden><p id="dt-config-recovery-message" class="dt-warning" role="status"></p><div class="dt-actions"><button id="dt-export-recovery" type="button">Export original recovery copy</button><button id="dt-restore-load-recovery" type="button">Attempt to restore original copy</button><button id="dt-discard-config" type="button">Discard saved configuration and start fresh</button></div></div></div>
-        <div class="dt-section"><h3>External fonts</h3><p id="dt-fonts-migration-notice" class="dt-small dt-warning" hidden>External fonts are now opt-in. If typography changed after updating, enable Load Google Fonts below. Otherwise Dat Theme uses local fallback fonts. <button id="dt-fonts-notice-dismiss" type="button">Dismiss</button></p><label class="dt-field"><span><input id="dt-google-fonts" type="checkbox"> Load Google Fonts</span></label><p class="dt-small">Disabled by default. When enabled, Discord contacts fonts.googleapis.com and fonts.gstatic.com for Zen Maru Gothic, DM Mono, and Fraunces. Otherwise Dat Theme uses the local fallback font stack.</p></div>
+        <div class="dt-section"><h3>External fonts</h3><p id="dt-fonts-migration-notice" class="dt-small dt-warning" hidden>External fonts are now opt-in. If typography changed after updating, enable Load Google Fonts below. Otherwise Batman Theme uses local fallback fonts. <button id="dt-fonts-notice-dismiss" type="button">Dismiss</button></p><label class="dt-field"><span><input id="dt-google-fonts" type="checkbox"> Load Google Fonts</span></label><p class="dt-small">Disabled by default. When enabled, Discord contacts fonts.googleapis.com and fonts.gstatic.com for Zen Maru Gothic, DM Mono, and Fraunces. Otherwise Batman Theme uses the local fallback font stack.</p></div>
         <div class="dt-section"><h3>Performance</h3><label class="dt-field"><span><input id="dt-performance-mode" type="checkbox"> Performance mode</span></label><p class="dt-small">Disables optional blur and decorative transitions. Accent-colored text outlines, core colors, badges, mentions, and wallpaper remain active.</p></div>
-        <div class="dt-section"><h3>Keyboard shortcut</h3><div class="dt-actions"><label class="dt-field">Settings shortcut<input id="dt-shortcut" type="text" maxlength="40" aria-label="Dat Theme settings keyboard shortcut"></label><button id="dt-shortcut-save" type="button">Save shortcut</button></div><p class="dt-small" id="dt-shortcut-platform-help">On Mac, Alt is the Option key. The default is Option+Shift+T on Mac and Alt+Shift+T on Windows/Linux. Command/Meta shortcuts can also be configured.</p><label class="dt-field"><span><input id="dt-preset-palette-enabled" type="checkbox"> Enable preset command palette</span></label><div class="dt-actions"><label class="dt-field">Preset palette shortcut<input id="dt-preset-palette-shortcut" type="text" maxlength="40" aria-label="Preset command palette shortcut"></label><button id="dt-preset-palette-save" type="button">Save palette shortcut</button></div><p class="dt-small">Default: Ctrl+Shift+P. The palette is keyboard accessible, does not run while typing, and can be disabled or reassigned to avoid Discord shortcut conflicts.</p></div><div class="dt-section"><h3>About and recovery</h3><p class="dt-small">Dat Theme ${VERSION} (Batman Edition · desktop preview) · Current context: <span id="dt-context-type">Global</span>. This release edits the global profile.</p><div class="dt-actions"><button id="dt-reset-enabled" type="button">Enable theme</button><button id="dt-safe-mode" type="button">Enter safe mode</button></div><p class="dt-small" id="dt-recovery-shortcuts">Theme toggle: Ctrl+Alt+Shift+D. Emergency safe mode: Ctrl+Shift+F12. On Mac, Ctrl means Control and Alt means Option. In safe mode, press the safe-mode shortcut again to return to normal startup.</p><details id="dt-diagnostics"><summary>Diagnostics</summary><pre id="dt-diagnostics-content" aria-live="polite"></pre><button id="dt-diagnostics-refresh" type="button">Refresh diagnostics</button></details></div>
+        <div class="dt-section"><h3>Keyboard shortcut</h3><div class="dt-actions"><label class="dt-field">Settings shortcut<input id="dt-shortcut" type="text" maxlength="40" aria-label="Batman Theme settings keyboard shortcut"></label><button id="dt-shortcut-save" type="button">Save shortcut</button></div><p class="dt-small" id="dt-shortcut-platform-help">On Mac, Alt is the Option key. The default is Option+Shift+T on Mac and Alt+Shift+T on Windows/Linux. Command/Meta shortcuts can also be configured.</p><label class="dt-field"><span><input id="dt-preset-palette-enabled" type="checkbox"> Enable preset command palette</span></label><div class="dt-actions"><label class="dt-field">Preset palette shortcut<input id="dt-preset-palette-shortcut" type="text" maxlength="40" aria-label="Preset command palette shortcut"></label><button id="dt-preset-palette-save" type="button">Save palette shortcut</button></div><p class="dt-small">Default: Ctrl+Shift+P. The palette is keyboard accessible, does not run while typing, and can be disabled or reassigned to avoid Discord shortcut conflicts.</p></div><div class="dt-section"><h3>About and recovery</h3><p class="dt-small">Batman Theme ${VERSION} (Batman Edition · desktop preview) · Current context: <span id="dt-context-type">Global</span>. This release edits the global profile.</p><div class="dt-actions"><button id="dt-reset-enabled" type="button">Enable theme</button><button id="dt-safe-mode" type="button">Enter safe mode</button></div><p class="dt-small" id="dt-recovery-shortcuts">Theme toggle: Ctrl+Alt+Shift+D. Emergency safe mode: Ctrl+Shift+F12. On Mac, Ctrl means Control and Alt means Option. In safe mode, press the safe-mode shortcut again to return to normal startup.</p><details id="dt-diagnostics"><summary>Diagnostics</summary><pre id="dt-diagnostics-content" aria-live="polite"></pre><button id="dt-diagnostics-refresh" type="button">Refresh diagnostics</button></details></div>
         <div id="dt-action-dialog" hidden></div><p id="dat-theme-settings-status" class="dt-status" role="status" aria-live="polite"></p>
       </section>`;
     document.body.appendChild(overlay);
@@ -4156,6 +4590,38 @@ code.inline, .hljs, pre code {
       applyProfileTheme(getActiveProfile());
       setSettingsStatus(event.target.checked ? 'Performance mode enabled.' : 'Performance mode disabled.');
     });
+    overlay.querySelector('#dt-effects-enabled').addEventListener('change', function (event) {
+      appConfig.preferences.effectsEnabled = !!event.target.checked;
+      saveConfig();
+      setSettingsStatus(event.target.checked ? 'Bat-signal and cape transitions enabled.' : 'Bat-signal and cape transitions disabled.');
+    });
+    overlay.querySelector('#dt-audio-muted').addEventListener('change', function (event) {
+      appConfig.preferences.audioMuted = !!event.target.checked;
+      saveConfig();
+      if (!event.target.checked) playThemeSound('alfred');
+      setSettingsStatus(event.target.checked ? 'Theme sounds muted.' : 'Theme sounds unmuted.');
+      refreshSettingsUI();
+    });
+    const audioVolumeInput = overlay.querySelector('#dt-audio-volume');
+    audioVolumeInput.value = String(Math.round((typeof appConfig.preferences.audioVolume === 'number' ? appConfig.preferences.audioVolume : 0.4) * 100));
+    audioVolumeInput.addEventListener('input', function (event) {
+      appConfig.preferences.audioVolume = Math.min(1, Math.max(0, Number(event.target.value) / 100));
+      saveConfig();
+    });
+    audioVolumeInput.addEventListener('change', function (event) {
+      appConfig.preferences.audioVolume = Math.min(1, Math.max(0, Number(event.target.value) / 100));
+      saveConfig();
+      playThemeSound('alfred');
+      setSettingsStatus('Theme volume set to ' + Math.round(appConfig.preferences.audioVolume * 100) + '%.');
+    });
+    overlay.querySelector('#dt-alfred-notifications').addEventListener('change', function (event) {
+      appConfig.preferences.alfredNotifications = !!event.target.checked;
+      saveConfig();
+      showAlfredToast(event.target.checked ? 'Very good, sir. I shall deliver the theme notices from now on.' : 'Understood. The theme will use standard notifications again.');
+      setSettingsStatus(event.target.checked ? 'Alfred now delivers this theme\'s notices.' : 'This theme uses standard notifications again.');
+    });
+    overlay.querySelector('#dt-preview-catwoman').addEventListener('click', function () { previewLockedMode('builtin:catwoman'); });
+    overlay.querySelector('#dt-preview-joker').addEventListener('click', function () { previewLockedMode('builtin:joker'); });
     overlay.addEventListener('keydown', onSettingsKeydown);
     refreshSettingsUI();
     return overlay;
@@ -4163,7 +4629,14 @@ code.inline, .hljs, pre code {
 
   function refreshSettingsUIInternal() {
     if (!settingsOverlay || settingsOverlay.hidden) return;
-    const profile = getActiveProfile();
+    const appearanceProfile = getActiveProfile();
+    // While a time-locked window is active the resolved profile is a locked built-in that
+    // is intentionally absent from the editors; edit the underlying manual profile instead.
+    let profile = appearanceProfile;
+    if (profile && profile.timeLocked) {
+      const fallback = getProfile(appConfig.preferences.manualProfileId) || BUILTIN_PROFILES['builtin:porcelain-gold'];
+      profile = fallback && fallback.timeLocked ? BUILTIN_PROFILES['builtin:porcelain-gold'] : fallback;
+    }
     const editable = profile.kind === 'user';
     const select = settingsOverlay.querySelector('#dt-profile-select');
     select.innerHTML = profileOptionsMarkup(); select.value = profile.id;
@@ -4200,11 +4673,22 @@ code.inline, .hljs, pre code {
     settingsOverlay.querySelector('#dt-dark-at').value = appConfig.preferences.schedule.darkAt;
     settingsOverlay.querySelector('#dt-light-at').disabled = appearanceModeSelect.value !== 'scheduled';
     settingsOverlay.querySelector('#dt-dark-at').disabled = appearanceModeSelect.value !== 'scheduled';
-    settingsOverlay.querySelector('#dt-appearance-effective').textContent = 'Current: ' + appearanceState.reason + ' · ' + profile.name;
-    settingsOverlay.querySelector('#dt-appearance-next').textContent = appearanceState.selectedMode === 'scheduled' && appearanceState.nextTransition
-      ? 'Next transition: ' + appearanceState.nextTransition.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + (appearanceState.timerActive ? ' · timer active' : ' · reconciles when visible')
+    settingsOverlay.querySelector('#dt-appearance-effective').textContent = 'Current: ' + appearanceState.reason + ' · ' + (appearanceProfile ? appearanceProfile.name : profile.name);
+    const nextTransitionLabel = appearanceState.nextTransition
+      ? 'Next change: ' + appearanceState.nextTransition.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + (appearanceState.timerActive ? ' · timer active' : ' · reconciles when visible')
       : '';
+    settingsOverlay.querySelector('#dt-appearance-next').textContent =
+      (appearanceState.selectedMode === 'scheduled' || appearanceState.lockedWindow) ? nextTransitionLabel : '';
     settingsOverlay.querySelector('#dt-appearance-warning').textContent = appearanceState.lastError || '';
+    const lockedStatus = settingsOverlay.querySelector('#dt-locked-status');
+    if (lockedStatus) {
+      const activeWindow = appearanceState.lockedWindow
+        ? LOCKED_MODE_WINDOWS.filter(function (w) { return w.id === appearanceState.lockedWindow; })[0]
+        : null;
+      if (activeWindow) lockedStatus.textContent = 'Active now: ' + activeWindow.label + ' (' + activeWindow.start + '-' + activeWindow.end + ').';
+      else if (appearanceState.nextTransition) lockedStatus.textContent = 'Next automatic window change: ' + appearanceState.nextTransition.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + '.';
+      else lockedStatus.textContent = 'No automatic window is pending.';
+    }
     COLOR_FIELDS.forEach(function (field) {
       const color = settingsOverlay.querySelector('[data-color="' + field[0] + '"]');
       const hex = settingsOverlay.querySelector('[data-hex="' + field[0] + '"]');
@@ -4252,6 +4736,10 @@ code.inline, .hljs, pre code {
     settingsOverlay.querySelector('#dt-shortcut').value = appConfig.preferences.settingsShortcut || 'Alt+Shift+T';
     settingsOverlay.querySelector('#dt-preset-palette-enabled').checked = appConfig.preferences.presetPaletteEnabled !== false;
     settingsOverlay.querySelector('#dt-preset-palette-shortcut').value = appConfig.preferences.presetPaletteShortcut || 'Ctrl+Shift+P';
+    settingsOverlay.querySelector('#dt-effects-enabled').checked = appConfig.preferences.effectsEnabled !== false;
+    settingsOverlay.querySelector('#dt-audio-muted').checked = appConfig.preferences.audioMuted === true;
+    settingsOverlay.querySelector('#dt-alfred-notifications').checked = appConfig.preferences.alfredNotifications !== false;
+    settingsOverlay.querySelector('#dt-audio-volume').value = String(Math.round((typeof appConfig.preferences.audioVolume === 'number' ? appConfig.preferences.audioVolume : 0.4) * 100));
     const formattedShortcut = formatShortcutForPlatform(appConfig.preferences.settingsShortcut || 'Alt+Shift+T');
     const shortcutHelp = settingsOverlay.querySelector('#dt-shortcut-platform-help');
     if (shortcutHelp) shortcutHelp.textContent = isMacPlatform()
@@ -4281,7 +4769,7 @@ code.inline, .hljs, pre code {
     try { refreshSettingsUIInternal(); }
     catch (error) {
       recordDiagnosticError('settings-ui', error);
-      if (window.console && console.warn) console.warn('[Dat Theme] Settings refresh failed.', error);
+      if (window.console && console.warn) console.warn('[Batman Theme] Settings refresh failed.', error);
     }
   }
 
@@ -4646,7 +5134,8 @@ code.inline, .hljs, pre code {
     if (!buildSettingsOverlay()) return;
     openSettings();
     const profiles = Object.keys(BUILTIN_PROFILES).map(function (id) { return BUILTIN_PROFILES[id]; })
-      .concat(Object.keys(appConfig.profiles).map(function (id) { return appConfig.profiles[id]; }));
+      .concat(Object.keys(appConfig.profiles).map(function (id) { return appConfig.profiles[id]; }))
+      .filter(function (profile) { return !profile.timeLocked; });
     const selected = await showActionDialog({
       title: 'Switch appearance profile',
       message: 'Choose a built-in preset or custom profile. This updates the manual profile; automatic/contextual rules still apply.',
@@ -4850,7 +5339,7 @@ code.inline, .hljs, pre code {
     runtimeInitialized = false;
     runtimeStartPending = false;
     teardownCallbacks.forEach(function (callback, name) {
-      try { callback(); } catch (error) { if (window.console && console.warn) console.warn('[Dat Theme] Teardown failed for ' + name, error); }
+      try { callback(); } catch (error) { if (window.console && console.warn) console.warn('[Batman Theme] Teardown failed for ' + name, error); }
     });
     teardownCallbacks.clear();
     wallpaperAttempt++;
@@ -5018,6 +5507,8 @@ code.inline, .hljs, pre code {
       syncAppearanceController({ force: true });
     } else {
       clearAppearanceScheduleTimer();
+      // Keep the announcement latch honest so re-enabling does not replay a stale window notice.
+      lastAnnouncedLockedWindow = appearanceState.lockedWindow || '';
       // A load/decode in flight is about to be invalidated. Release the de-duplication
       // latch so re-enabling starts a fresh attempt instead of skipping it. A completed
       // wallpaper keeps its latch (no needless reload on a plain disable/enable).
@@ -5419,6 +5910,8 @@ code.inline, .hljs, pre code {
     window.addEventListener('pagehide', onPageHide, true);
     document.addEventListener('visibilitychange', onVisibilityChange, true);
     window.addEventListener('keydown', onThemeToggle, true);
+    window.addEventListener('keydown', onThemeAudioMuteToggle, true);
+    armThemeAudioUnlock();
     runtimeListenersInstalled = true;
   }
 
@@ -5428,6 +5921,7 @@ code.inline, .hljs, pre code {
     window.removeEventListener('pagehide', onPageHide, true);
     document.removeEventListener('visibilitychange', onVisibilityChange, true);
     window.removeEventListener('keydown', onThemeToggle, true);
+    window.removeEventListener('keydown', onThemeAudioMuteToggle, true);
     runtimeListenersInstalled = false;
   }
 
@@ -5445,11 +5939,13 @@ code.inline, .hljs, pre code {
     isOwner: isRuntimeOwner,
     registerTeardown: registerTeardown,
     requestRepair: scheduleRepair,
+    notify: showAlfredToast,
     modules: Object.freeze({ ProfileStore: ProfileStore, ThemeEngine: ThemeEngine, AppearanceController: AppearanceController, ContextResolver: ContextResolver, WallpaperManager: WallpaperManager, SettingsUI: SettingsUI, BackupManager: BackupManager })
   });
 
   registerTeardown('profile-store', flushConfigSave);
   registerTeardown('appearance-controller', stopAppearanceController);
+  registerTeardown('batman-effects', teardownBatmanEffects);
   registerTeardown('settings-ui', destroySettingsUI);
   registerTeardown('navigation-hooks', function () { if (navigationCleanup) navigationCleanup(); });
   registerTeardown('wallpaper-manager', function () {
@@ -5515,7 +6011,7 @@ code.inline, .hljs, pre code {
       recordDiagnosticError('runtime-init', error);
       rollbackRuntimeInitialization();
       if (window.console && typeof window.console.warn === 'function') {
-        window.console.warn('[Dat Theme] Initialization failed; owned changes were rolled back.', error);
+        window.console.warn('[Batman Theme] Initialization failed; owned changes were rolled back.', error);
       }
       return false;
     }
@@ -5692,19 +6188,19 @@ module.exports = class DatThemePlugin {
       this.safeModeActive = this.storage.getItem(DAT_THEME_SAFE_MODE_KEY) === '1';
       window.addEventListener('keydown', this.safeModeKeyHandler, true);
       this.createRuntime();
-      if (this.safeModeActive) console.warn('[Dat Theme] Safe mode is active. Press Ctrl+Shift+F12 to leave safe mode.');
+      if (this.safeModeActive) console.warn('[Batman Theme] Safe mode is active. Press Ctrl+Shift+F12 to leave safe mode.');
     } catch (error) {
       this.started = false;
       window.removeEventListener('keydown', this.safeModeKeyHandler, true);
       const detail = String(error && error.message || error || 'Unknown startup error');
       try {
         if (this.api && this.api.UI && typeof this.api.UI.showToast === 'function') {
-          this.api.UI.showToast("Dat Theme could not start. Existing plugin data was not intentionally changed. Before repair, disable Dat Theme and back up the 'Dat Theme.config.json' file in BetterDiscord's plugins data folder (the folder varies by OS). Do not delete your only copy. Details: " + detail, { type: 'error', timeout: 15000 });
+          this.api.UI.showToast("Batman Theme could not start. Existing plugin data was not intentionally changed. Before repair, disable Batman Theme and back up the 'Dat Theme.config.json' file in BetterDiscord's plugins data folder (the folder varies by OS). Do not delete your only copy. Details: " + detail, { type: 'error', timeout: 15000 });
         }
       } catch (toastError) {
-        console.warn('[Dat Theme] Could not display the startup recovery notice.', toastError);
+        console.warn('[Batman Theme] Could not display the startup recovery notice.', toastError);
       }
-      console.error('[Dat Theme] Plugin startup failed. Stored data was not intentionally overwritten.', error);
+      console.error('[Batman Theme] Plugin startup failed. Stored data was not intentionally overwritten.', error);
       throw error;
     }
   }
@@ -5715,8 +6211,8 @@ module.exports = class DatThemePlugin {
     const host = {
       storage: this.storage,
       logger: {
-        info: function () { console.info.apply(console, ['[Dat Theme]'].concat(Array.from(arguments))); },
-        warn: function () { console.warn.apply(console, ['[Dat Theme]'].concat(Array.from(arguments))); }
+        info: function () { console.info.apply(console, ['[Batman Theme]'].concat(Array.from(arguments))); },
+        warn: function () { console.warn.apply(console, ['[Batman Theme]'].concat(Array.from(arguments))); }
       },
       httpRequest: function (options) {
         return createDesktopHttpRequest(options, typeof require === 'function' ? require : null);
@@ -5727,38 +6223,46 @@ module.exports = class DatThemePlugin {
       isBlockedWallpaperHostname: isBlockedDesktopWallpaperHostname,
       notify: function (message, type, timeout) {
         try {
+          if (plugin.runtime && typeof plugin.runtime.notify === 'function' && plugin.runtime.notify(message, type, timeout) === true) return true;
+        } catch (error) {
+          console.warn('[Batman Theme] Could not display an Alfred notice.', error);
+        }
+        return host.fallbackToast(message, type, timeout);
+      },
+      fallbackToast: function (message, type, timeout) {
+        try {
           if (plugin.api && plugin.api.UI && typeof plugin.api.UI.showToast === 'function') {
             plugin.api.UI.showToast(String(message), { type: type || 'info', timeout: timeout || 9000 });
             return true;
           }
         } catch (error) {
-          console.warn('[Dat Theme] Could not display a notification.', error);
+          console.warn('[Batman Theme] Could not display a notification.', error);
         }
-        console.warn('[Dat Theme] ' + String(message));
+        console.warn('[Batman Theme] ' + String(message));
         return false;
       },
       enterSafeMode: function () { plugin.activateSafeMode(); }
     };
     this.runtime = createDatThemeRuntime(host);
     if (!this.runtime || this.runtime.isSafeMode || this.runtime.blockedByOwner) {
-      if (this.runtime && this.runtime.blockedByOwner) console.warn('[Dat Theme] Another Dat Theme runtime already owns this view. Disable the other copy before enabling this plugin.');
+      if (this.runtime && this.runtime.blockedByOwner) console.warn('[Batman Theme] Another Batman Theme runtime already owns this view. Disable the other copy before enabling this plugin.');
       return;
     }
     this.runtimeStartResult = this.runtime.start() === true;
     if (!this.runtimeStartResult && this.runtime.isBlockedByOwner && this.runtime.isBlockedByOwner()) {
-      console.warn('[Dat Theme] Runtime did not start because another Dat Theme owner is already active.');
+      console.warn('[Batman Theme] Runtime did not start because another Batman Theme owner is already active.');
     } else if (!this.runtimeStartResult && !(this.runtime.isPending && this.runtime.isPending())) {
-      console.error('[Dat Theme] Plugin loaded, but the theme runtime did not initialize. See Diagnostics.');
+      console.error('[Batman Theme] Plugin loaded, but the theme runtime did not initialize. See Diagnostics.');
     }
   }
 
   activateSafeMode() {
     this.safeModeActive = true;
     if (this.runtime) {
-      try { this.runtime.stop(); } catch (error) { console.warn('[Dat Theme] Safe-mode cleanup failed.', error); }
+      try { this.runtime.stop(); } catch (error) { console.warn('[Batman Theme] Safe-mode cleanup failed.', error); }
       this.runtime = null;
     }
-    console.warn('[Dat Theme] Safe mode enabled. Press Ctrl+Shift+F12 to resume the theme.');
+    console.warn('[Batman Theme] Safe mode enabled. Press Ctrl+Shift+F12 to resume the theme.');
   }
 
   handleSafeModeShortcut(event) {
@@ -5766,10 +6270,10 @@ module.exports = class DatThemePlugin {
     event.preventDefault();
     if (this.safeModeActive) {
       try { this.storage.removeItem(DAT_THEME_SAFE_MODE_KEY); }
-      catch (error) { console.error('[Dat Theme] Could not clear the safe-mode flag.', error); return; }
+      catch (error) { console.error('[Batman Theme] Could not clear the safe-mode flag.', error); return; }
       this.safeModeActive = false;
       this.createRuntime();
-      console.info('[Dat Theme] Safe mode disabled. Theme startup requested.');
+      console.info('[Batman Theme] Safe mode disabled. Theme startup requested.');
       return;
     }
     if (this.runtime && typeof this.runtime.enterSafeMode === 'function') this.runtime.enterSafeMode();
@@ -5799,7 +6303,7 @@ module.exports = class DatThemePlugin {
     window.removeEventListener('keydown', this.safeModeKeyHandler, true);
     if (this.runtime) {
       try { this.runtime.stop(); }
-      catch (error) { console.error('[Dat Theme] Plugin shutdown failed.', error); }
+      catch (error) { console.error('[Batman Theme] Plugin shutdown failed.', error); }
       this.runtime = null;
     }
     this.api = null;

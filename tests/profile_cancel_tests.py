@@ -44,7 +44,11 @@ with sync_playwright() as p:
     s = Session(p, SRC, seed=seed('builtin:midnight'))
     try: s.start_plugin(); BASE = s.long_timers()
     finally: s.close()
-    print('reference: idle long timers =', BASE)
+    # BASE includes the appearance controller's timer for the next automatic time-locked
+    # window boundary (Catwoman 00:00-01:00 / Joker 02:00-03:00). RELEASED is what must
+    # remain once the plugin releases its work (pagehide / stop): every long timer gone.
+    RELEASED = 0
+    print('reference: idle long timers =', BASE, '| after release =', RELEASED)
 
     def pending(start='builtin:batman', **kw):
         s = Session(p, SRC, seed=seed(start), hold_load=True, **kw); s.start_plugin()
@@ -161,7 +165,7 @@ with sync_playwright() as p:
             s.page.evaluate("()=>window.dispatchEvent(new Event('pagehide'))"); s.page.wait_for_timeout(500)
             check('F1[%s] pagehide releases the image: src cleared, handlers detached' % kind, s.imgs() == [CLEARED], s.imgs())
             if kind == 'load': check('F1[load] browser aborted the request', len(aborted(s)) == 1, s.failed)
-            check('F1[%s] timers released (baseline)' % kind, s.long_timers() == BASE, (s.long_timers(), BASE))
+            check('F1[%s] timers released (baseline)' % kind, s.long_timers() == RELEASED, (s.long_timers(), RELEASED))
             before = s.token()
             if kind == 'load': s.release_held()
             else: s.resolve_decode(0); s.reject_decode(0)
@@ -183,7 +187,7 @@ with sync_playwright() as p:
             s.page.evaluate("()=>window.__inst.stop()"); s.page.wait_for_timeout(500)
             check('F2[%s] stop() releases the default image: src cleared, handlers detached' % kind, s.imgs() == [CLEARED], s.imgs())
             if kind == 'load': check('F2[load] browser aborted the request', len(aborted(s)) == 1, s.failed)
-            check('F2[%s] timers released (baseline)' % kind, s.long_timers() == BASE, (s.long_timers(), BASE))
+            check('F2[%s] timers released (baseline)' % kind, s.long_timers() == RELEASED, (s.long_timers(), RELEASED))
             if kind == 'load': s.release_held()
             else: s.resolve_decode(0); s.reject_decode(0)
             s.page.wait_for_timeout(800)
