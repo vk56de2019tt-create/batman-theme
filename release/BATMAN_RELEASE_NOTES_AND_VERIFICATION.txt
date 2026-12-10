@@ -2,8 +2,8 @@ Batman Theme - release notes and verification
 =============================================
 Version      : 4.2.1-beta.17.batman.4
 Plugin file  : dat-theme-batman.plugin.js (LF line endings)
-SHA-256      : 66b6740de18083324858d55cc27ce14eedc4c1cd7b5c0c1f73b9680fbc6c57e2
-Size         : 377,623 bytes
+SHA-256      : 42b2aae6c5acd025800aa57e42e3e33a59e3d5de4f1de3f8e9ad9e5d7de042b8
+Size         : 380,121 bytes
 Install to   : %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
 Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name unchanged on purpose,
                so existing settings survive the upgrade)
@@ -30,6 +30,10 @@ WHAT CHANGED IN THIS RELEASE
      00:00-01:00 window no longer requests a wallpaper URL that answers 404; it uses the same
      built-in dark background as Midnight and only the black/copper palette changes. The window
      itself, its lock and its preview button are unchanged.
+   - The theme mute shortcut is now rebindable. Ctrl+Shift+M also toggles Discord's own mute, so
+     the theme's binding is the persisted preference audioMuteShortcut: it defaults to
+     Ctrl+Shift+M, can be changed in the settings UI, is repaired if invalid, and is added to the
+     conflict warning list. Older configurations gain it automatically.
 
 1. Automatic, hard-locked time windows
    - Catwoman runs automatically from 00:00 to 01:00 local time.
@@ -53,7 +57,8 @@ WHAT CHANGED IN THIS RELEASE
 3. Theme sounds (placeholders)
    - Short synthesized stingers for Joker, Catwoman, the bat signal and Alfred, generated with
      the Web Audio API. No audio bytes are embedded in the plugin.
-   - New preferences: volume (0-100) and mute, plus the Ctrl+Shift+M mute shortcut.
+   - New preferences: volume (0-100) and mute, plus the mute shortcut (default Ctrl+Shift+M,
+     rebindable in the settings UI).
    - Audio unlocks on the first click or key press, as browsers require.
 
 4. Alfred-style notices

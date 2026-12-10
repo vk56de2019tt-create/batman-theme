@@ -1716,6 +1716,7 @@ code.inline, .hljs, pre code {
         effectsEnabled: true,
         audioMuted: false,
         audioVolume: 0.4,
+        audioMuteShortcut: 'Ctrl+Shift+M',
         alfredNotifications: true
       },
       // Kept as a compatibility mirror of the last manually selected profile.
@@ -1819,6 +1820,10 @@ code.inline, .hljs, pre code {
         (typeof preferences.presetPaletteShortcut !== 'string' || !parseSettingsShortcut(preferences.presetPaletteShortcut))) {
       throw new Error('The preset palette shortcut is invalid.');
     }
+    if (preferences.audioMuteShortcut !== undefined &&
+        (typeof preferences.audioMuteShortcut !== 'string' || !parseSettingsShortcut(preferences.audioMuteShortcut))) {
+      throw new Error('The theme mute shortcut is invalid.');
+    }
     if (preferences.appearanceMode !== undefined && ['manual', 'system', 'scheduled'].indexOf(preferences.appearanceMode) === -1) {
       throw new Error('Appearance mode must be manual, system, or scheduled.');
     }
@@ -1832,7 +1837,7 @@ code.inline, .hljs, pre code {
         throw new Error('The theme volume must be a number between 0 and 1.');
       }
     }
-    const allowed = new Set(booleanKeys.concat(['settingsShortcut', 'presetPaletteShortcut', 'appearanceMode', 'manualProfileId', 'lightProfileId', 'darkProfileId', 'schedule', 'audioVolume']));
+    const allowed = new Set(booleanKeys.concat(['settingsShortcut', 'presetPaletteShortcut', 'audioMuteShortcut', 'appearanceMode', 'manualProfileId', 'lightProfileId', 'darkProfileId', 'schedule', 'audioVolume']));
     Object.keys(preferences).forEach(function (key) {
       if (!allowed.has(key) || key === '__proto__' || key === 'constructor' || key === 'prototype') throw new Error('Unsupported preference: ' + key);
     });
@@ -1908,6 +1913,7 @@ code.inline, .hljs, pre code {
     config.preferences.loadGoogleFonts = preferences.loadGoogleFonts === true;
     config.preferences.presetPaletteEnabled = preferences.presetPaletteEnabled !== false;
     config.preferences.presetPaletteShortcut = typeof preferences.presetPaletteShortcut === 'string' ? preferences.presetPaletteShortcut : 'Ctrl+Shift+P';
+    config.preferences.audioMuteShortcut = typeof preferences.audioMuteShortcut === 'string' ? preferences.audioMuteShortcut : 'Ctrl+Shift+M';
     config.preferences.appearanceMode = ['manual', 'system', 'scheduled'].indexOf(preferences.appearanceMode) !== -1 ? preferences.appearanceMode : 'manual';
     if (typeof raw.activeProfileId === 'string') config.activeProfileId = raw.activeProfileId;
     config.preferences.manualProfileId = preferences.manualProfileId || config.activeProfileId;
@@ -1989,7 +1995,7 @@ code.inline, .hljs, pre code {
     const candidate = Object.assign(Object.create(null), { schemaVersion: sourceVersion, activeProfileId: raw.activeProfileId, profiles: Object.create(null), assignments: Object.assign(Object.create(null), { servers: Object.create(null), dms: Object.create(null) }) });
     Object.keys(raw).forEach(function (key) { if (['schemaVersion', 'preferences', 'activeProfileId', 'profiles', 'assignments'].indexOf(key) === -1) warn(key, 'Unknown top-level configuration field was ignored.'); });
 
-    const allowedPrefs = ['enabled', 'settingsShortcut', 'performanceMode', 'setupComplete', 'floatingSettingsButton', 'loadGoogleFonts', 'presetPaletteEnabled', 'presetPaletteShortcut', 'appearanceMode', 'manualProfileId', 'lightProfileId', 'darkProfileId', 'schedule', 'effectsEnabled', 'audioMuted', 'audioVolume', 'alfredNotifications']; // floatingSettingsButton is accepted as a deprecated legacy field and ignored
+    const allowedPrefs = ['enabled', 'settingsShortcut', 'performanceMode', 'setupComplete', 'floatingSettingsButton', 'loadGoogleFonts', 'presetPaletteEnabled', 'presetPaletteShortcut', 'audioMuteShortcut', 'appearanceMode', 'manualProfileId', 'lightProfileId', 'darkProfileId', 'schedule', 'effectsEnabled', 'audioMuted', 'audioVolume', 'alfredNotifications']; // floatingSettingsButton is accepted as a deprecated legacy field and ignored
     if (raw.preferences !== undefined) {
       if (!isPlainRecord(raw.preferences)) {
         warn('preferences', 'The preferences record was invalid and defaults were used.');
@@ -1999,7 +2005,7 @@ code.inline, .hljs, pre code {
           if (key === 'floatingSettingsButton') return;
           if (allowedPrefs.indexOf(key) === -1) { warn('preferences.' + key, 'Unknown preference was ignored.'); return; }
           const value = raw.preferences[key];
-          if (key === 'settingsShortcut' || key === 'presetPaletteShortcut') {
+          if (key === 'settingsShortcut' || key === 'presetPaletteShortcut' || key === 'audioMuteShortcut') {
             if (typeof value !== 'string' || !parseSettingsShortcut(value)) { warn('preferences.' + key, 'Invalid shortcut was ignored.'); return; }
           } else if (key === 'appearanceMode') {
             if (['manual', 'system', 'scheduled'].indexOf(value) === -1) { warn('preferences.' + key, 'Invalid appearance mode was ignored.'); return; }
@@ -3729,14 +3735,13 @@ code.inline, .hljs, pre code {
   }
   function onThemeAudioMuteToggle(event) {
     if (runtimeSurrendered || !isRuntimeOwner()) return;
-    const altGraph = typeof event.getModifierState === 'function' && event.getModifierState('AltGraph');
-    if (event.repeat || event.metaKey || altGraph || !event.ctrlKey || !event.shiftKey || event.altKey) return;
-    if (String(event.key || '').toLowerCase() !== 'm' && String(event.code || '').toLowerCase() !== 'keym') return;
+    if (!shortcutEventMatches(event, appConfig.preferences.audioMuteShortcut || 'Ctrl+Shift+M')) return;
     event.preventDefault();
     appConfig.preferences.audioMuted = !appConfig.preferences.audioMuted;
     saveConfig();
     refreshSettingsUI();
-    setSettingsStatus(appConfig.preferences.audioMuted ? 'Theme sounds muted (Ctrl+Shift+M).' : 'Theme sounds unmuted (Ctrl+Shift+M).');
+    const label = formatShortcutForPlatform(appConfig.preferences.audioMuteShortcut || 'Ctrl+Shift+M');
+    setSettingsStatus((appConfig.preferences.audioMuted ? 'Theme sounds muted' : 'Theme sounds unmuted') + ' (' + label + ').');
   }
   function previewLockedMode(profileId) {
     const profile = getProfile(profileId);
@@ -4133,7 +4138,7 @@ code.inline, .hljs, pre code {
   function getShortcutConflictWarning(value) {
     const normalized = normalizeSettingsShortcut(value);
     // This is a UX warning, not a complete or platform-specific conflict database.
-    const knownConflicts = ['ctrl+k', 'ctrl+shift+u', 'ctrl+shift+d', 'ctrl+shift+c', 'ctrl+shift+i', 'ctrl+shift+j'];
+    const knownConflicts = ['ctrl+k', 'ctrl+shift+u', 'ctrl+shift+d', 'ctrl+shift+c', 'ctrl+shift+i', 'ctrl+shift+j', 'ctrl+shift+m'];
     if (knownConflicts.includes(normalized)) {
       return 'Warning: This shortcut may conflict with native Discord features.';
     }
@@ -4366,7 +4371,7 @@ code.inline, .hljs, pre code {
         <div class="dt-section"><h3>Appearance profile</h3><div class="dt-grid"><label class="dt-field">Active profile<select id="dt-profile-select"></select></label><label class="dt-field">Color mode<select id="dt-mode"><option value="light">Light</option><option value="dark">Dark</option></select><span class="dt-small">Each mode remembers its own colors and veils. Wallpaper URL and adjustments are shared across modes.</span></label></div><div class="dt-actions" style="margin-top:10px"><button id="dt-duplicate" type="button">Duplicate to edit</button><button id="dt-rename" type="button">Rename</button><button id="dt-delete" type="button">Delete profile</button><button id="dt-reset-profile" type="button">Reset to preset</button><button id="dt-undo" type="button" disabled>Undo</button><button id="dt-redo" type="button" disabled>Redo</button></div><p class="dt-small" id="dt-profile-note">Built-in presets are read-only. Duplicate one to customize it.</p></div>
         <div class="dt-section"><h3>Automatic Appearance</h3><div class="dt-grid"><label class="dt-field">Appearance mode<select id="dt-appearance-mode"><option value="manual">Manual</option><option value="system">System preference</option><option value="scheduled">Scheduled</option></select></label><label class="dt-field">Light profile<select id="dt-light-profile"></select></label><label class="dt-field">Dark profile<select id="dt-dark-profile"></select></label><label class="dt-field">Light starts at<input id="dt-light-at" type="time" value="07:00" required></label><label class="dt-field">Dark starts at<input id="dt-dark-at" type="time" value="19:00" required></label></div><p id="dt-appearance-effective" class="dt-small" aria-live="polite"></p><p id="dt-appearance-next" class="dt-small"></p><p id="dt-appearance-warning" class="dt-small dt-warning" role="status"></p><p class="dt-small">Manual preserves your selected profile. System follows your operating system. Scheduled uses local wall-clock time, including midnight and daylight-saving transitions. Returning to Manual restores your manual profile.</p></div>
         <div class="dt-section"><h3>Time-locked modes</h3><p class="dt-small">These automatic windows are built in and cannot be changed or disabled. During each window the matching profile takes over (overriding manual, system, and scheduled appearance and any per-server/DM assignment), then your normal appearance returns automatically.</p><ul class="dt-small" style="margin:6px 0 10px;padding-left:18px"><li><strong>Catwoman</strong> - 12:00 AM to 1:00 AM (00:00-01:00)</li><li><strong>Joker</strong> - 2:00 AM to 3:00 AM (02:00-03:00)</li></ul><p id="dt-locked-status" class="dt-small" aria-live="polite"></p><div class="dt-actions"><button id="dt-preview-catwoman" type="button">Preview Catwoman (6s)</button><button id="dt-preview-joker" type="button">Preview Joker (6s)</button></div></div>
-         <div class="dt-section"><h3>Transitions, sounds, and Alfred notices</h3><div class="dt-grid"><label class="dt-field"><span><input id="dt-effects-enabled" type="checkbox"> Bat-signal and cape transition effects</span></label><label class="dt-field"><span><input id="dt-audio-muted" type="checkbox"> Mute theme sounds (Ctrl+Shift+M)</span></label><label class="dt-field">Theme volume<input id="dt-audio-volume" type="range" min="0" max="100" step="1" value="40"></label><label class="dt-field"><span><input id="dt-alfred-notifications" type="checkbox"> Alfred-style notices for this theme</span></label></div><p class="dt-small">Effects and sounds play when a time-locked mode starts. Sounds are short synthesized placeholders that respect the volume and mute settings. Alfred restyles this theme's own messages only; Discord's own notifications are never intercepted.</p></div>
+         <div class="dt-section"><h3>Transitions, sounds, and Alfred notices</h3><div class="dt-grid"><label class="dt-field"><span><input id="dt-effects-enabled" type="checkbox"> Bat-signal and cape transition effects</span></label><label class="dt-field"><span><input id="dt-audio-muted" type="checkbox"> Mute theme sounds</span></label><label class="dt-field">Theme volume<input id="dt-audio-volume" type="range" min="0" max="100" step="1" value="40"></label><label class="dt-field"><span><input id="dt-alfred-notifications" type="checkbox"> Alfred-style notices for this theme</span></label></div><div class="dt-actions"><label class="dt-field">Mute toggle shortcut<input id="dt-audio-mute-shortcut" type="text" maxlength="40" aria-label="Theme sound mute keyboard shortcut"></label><button id="dt-audio-mute-shortcut-save" type="button">Save mute shortcut</button></div><p class="dt-small" id="dt-audio-mute-help">Current mute shortcut: Ctrl+Shift+M. This is rebindable; Ctrl+Shift+M can also toggle Discord's own mute, so change it here if the two clash.</p><p class="dt-small">Effects and sounds play when a time-locked mode starts. Sounds are short synthesized placeholders that respect the volume and mute settings. Alfred restyles this theme's own messages only; Discord's own notifications are never intercepted.</p></div>
          <div class="dt-section"><h3>Contextual customization</h3><p id="dt-context-assignment-label" class="dt-small"></p><div class="dt-grid"><label class="dt-field">Assigned base profile<select id="dt-context-profile"></select></label></div><label class="dt-field">Sparse overrides JSON<textarea id="dt-context-overrides" rows="5" spellcheck="false" placeholder='{"colors":{"accent":"#4a73c6"},"veil":{"chat":0.4},"wallpaper":{"dim":0.2}}'></textarea></label><p class="dt-small">Only supplied fields replace the assigned profile. Allowed sections: colors, veil, wallpaper. Leave overrides as {} for none. Server profiles inherit across channels, threads, forums, voice, and stage views; DM profiles use the conversation channel ID.</p><div class="dt-actions"><button id="dt-context-save" type="button">Save context assignment</button><button id="dt-context-remove" type="button">Remove assignment</button></div><p id="dt-context-warning" class="dt-small dt-warning" role="status"></p></div>
         <div class="dt-section"><h3>Profile share codes</h3><div class="dt-actions"><button id="dt-share-create" type="button">Create code for editor profile</button></div><label class="dt-field">Share code output<input id="dt-share-output" type="text" readonly></label><label class="dt-field">Paste a dtp1: share code<textarea id="dt-share-input" rows="3" spellcheck="false"></textarea></label><div class="dt-actions"><button id="dt-share-preview" type="button">Validate and preview</button><button id="dt-share-import" type="button" disabled>Import profile</button></div><label class="dt-field"><span><input id="dt-share-allow-wallpaper" type="checkbox"> Allow this import to use and load its wallpaper URL</span></label><p id="dt-share-preview-text" class="dt-small" aria-live="polite">Share codes contain no account, guild, channel, or assignment data. Wallpaper URLs are never fetched during validation or preview.</p></div>
         <div class="dt-section"><h3>Colors</h3><div class="dt-grid" id="dt-colors"></div><p class="dt-small" id="dt-contrast" aria-live="polite"></p><div id="dt-preview" style="margin-top:10px;padding:14px;border-radius:10px;border:1px solid #bdc9da"><strong>Preview message</strong><p>This is an example of profile text and surface colors.</p><button type="button">Accent button</button></div><p class="dt-small">Contrast feedback covers known solid color pairs only. Text over arbitrary wallpaper images is not measured.</p></div>
@@ -4653,6 +4658,21 @@ code.inline, .hljs, pre code {
       showAlfredToast(event.target.checked ? 'Very good, sir. I shall deliver the theme notices from now on.' : 'Understood. The theme will use standard notifications again.');
       setSettingsStatus(event.target.checked ? 'Alfred now delivers this theme\'s notices.' : 'This theme uses standard notifications again.');
     });
+    overlay.querySelector('#dt-audio-mute-shortcut-save').addEventListener('click', function () {
+      const value = overlay.querySelector('#dt-audio-mute-shortcut').value.trim();
+      const normalized = normalizeSettingsShortcut(value);
+      if (!normalized) { setSettingsStatus('Use a shortcut such as Ctrl+Shift+M with at least one modifier.', true); return; }
+      const settingsNormalized = normalizeSettingsShortcut(appConfig.preferences.settingsShortcut);
+      const paletteNormalized = normalizeSettingsShortcut(appConfig.preferences.presetPaletteShortcut);
+      if (normalized === settingsNormalized || (appConfig.preferences.presetPaletteEnabled !== false && normalized === paletteNormalized)) {
+        setSettingsStatus('Choose a mute shortcut that differs from the settings and palette shortcuts.', true); return;
+      }
+      const conflictWarning = getShortcutConflictWarning(value);
+      appConfig.preferences.audioMuteShortcut = value;
+      if (!saveConfig()) return;
+      refreshSettingsUI();
+      setSettingsStatus(conflictWarning || 'Mute shortcut saved.', !!conflictWarning);
+    });
     overlay.querySelector('#dt-preview-catwoman').addEventListener('click', function () { previewLockedMode('builtin:catwoman'); });
     overlay.querySelector('#dt-preview-joker').addEventListener('click', function () { previewLockedMode('builtin:joker'); });
     overlay.addEventListener('keydown', onSettingsKeydown);
@@ -4772,6 +4792,10 @@ code.inline, .hljs, pre code {
     settingsOverlay.querySelector('#dt-effects-enabled').checked = appConfig.preferences.effectsEnabled !== false;
     settingsOverlay.querySelector('#dt-audio-muted').checked = appConfig.preferences.audioMuted === true;
     settingsOverlay.querySelector('#dt-alfred-notifications').checked = appConfig.preferences.alfredNotifications !== false;
+    const audioMuteInput = settingsOverlay.querySelector('#dt-audio-mute-shortcut');
+    if (audioMuteInput) audioMuteInput.value = appConfig.preferences.audioMuteShortcut || 'Ctrl+Shift+M';
+    const audioMuteHelp = settingsOverlay.querySelector('#dt-audio-mute-help');
+    if (audioMuteHelp) audioMuteHelp.textContent = 'Current mute shortcut: ' + formatShortcutForPlatform(appConfig.preferences.audioMuteShortcut || 'Ctrl+Shift+M') + '. This is rebindable; Ctrl+Shift+M can also toggle Discord\'s own mute, so change it here if the two clash.';
     settingsOverlay.querySelector('#dt-audio-volume').value = String(Math.round((typeof appConfig.preferences.audioVolume === 'number' ? appConfig.preferences.audioVolume : 0.4) * 100));
     const formattedShortcut = formatShortcutForPlatform(appConfig.preferences.settingsShortcut || 'Alt+Shift+T');
     const shortcutHelp = settingsOverlay.querySelector('#dt-shortcut-platform-help');

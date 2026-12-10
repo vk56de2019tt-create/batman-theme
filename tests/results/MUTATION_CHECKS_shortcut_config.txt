@@ -1,0 +1,37 @@
+MUTATION / FAIL-BEFORE EVIDENCE — Work Item A2 (configurable mute shortcut)
+==========================================================================
+Suite: tests/shortcut_config_tests.py   (wired into tests/run_all.sh as `shortcut_config`)
+
+The theme mute was toggled by a hard-coded Ctrl+Shift+M. It is now a normal,
+persisted preference (`audioMuteShortcut`) flowing through defaults, validation,
+repair/migration, the settings UI and the key handler.
+
+METHOD: the SAME test file was run twice:
+  (a) against the parent commit's plugin source  (git show HEAD:src/dat-theme-batman.js
+      where HEAD = the A3 commit, which predates audioMuteShortcut)  -> FAIL
+  (b) against the fixed working-tree source        (src/dat-theme-batman.js)  -> PASS
+
+---- (a) BEFORE the fix ---------------------------------------------------------------
+$ python3 tests/shortcut_config_tests.py tests/_head_a2.js
+FAIL A2 old config without the key migrates to the default Ctrl+Shift+M
+PASS A2 default Ctrl+Shift+M toggles the theme mute  [True]
+FAIL A2 invalid stored mute shortcut is repaired to the default  [(None, True)]
+FAIL A2 old default combo does nothing when rebound  [True]
+PASS A2 the configured combo toggles the mute  [True]
+FAIL A2 settings-UI did not complete  [TimeoutError: waiting for "#dt-audio-mute-help"]
+2/6 passed
+  -> No audioMuteShortcut default/migration/validation existed; the mute shortcut
+     could not be rebound; the settings field did not exist.
+
+---- (b) AFTER the fix ----------------------------------------------------------------
+$ node --check src/dat-theme-batman.js && python3 tests/shortcut_config_tests.py
+PASS A2 old config without the key migrates to the default Ctrl+Shift+M  [Ctrl+Shift+M]
+PASS A2 default Ctrl+Shift+M toggles the theme mute  [True]
+PASS A2 invalid stored mute shortcut is repaired to the default  [('Ctrl+Shift+M', True)]
+PASS A2 old default combo does nothing when rebound
+PASS A2 the configured combo toggles the mute  [True]
+PASS A2 settings shows the current mute shortcut (not a hard-coded label)
+PASS A2 UI save persists the rebind  [Ctrl+Alt+Shift+Y]
+PASS A2 UI refuses a mute shortcut identical to the settings shortcut
+PASS A2 UI refuses a mute shortcut identical to the palette shortcut
+9/9 passed
