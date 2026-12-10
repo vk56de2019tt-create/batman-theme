@@ -5,7 +5,7 @@ A BetterDiscord desktop theme plugin - a Batman Edition derivative of Dat Theme
 4.2.1-beta.17. Charcoal near-black surfaces, silver accents, a hosted Batman/moon wallpaper,
 and automatic time-locked Catwoman and Joker windows that run on their own at night.
 
-Version: 4.2.1-beta.17.batman.3
+Version: 4.2.1-beta.17.batman.4
 Plugin file name: dat-theme-batman.plugin.js
 Install path: %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
 Settings are stored next to the plugin in %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json
@@ -50,7 +50,7 @@ REPOSITORY LAYOUT
 src/dat-theme-batman.js      the plugin (single file, no build step)
 release/                     deployable plugin file + release notes
 docs/batmanplan.txt          the original plan, the status note and Phase 9 (this release)
-assets/                      where the Joker, Catwoman and Alfred artwork goes (see ASSETS.md)
+assets/                      where the Joker and Alfred artwork goes (see ASSETS.md)
 baseline/                    the untouched beta.17 intermediate the Batman Edition was derived from
 tests/                       the verification suite (see below)
 
@@ -68,11 +68,14 @@ The earlier Linux run from tests/run_all.sh is in tests/results/.
 
 KNOWN GAP
 ---------
-The Joker wallpaper, the Catwoman wallpaper and the Alfred portrait are not published yet, so
-those three requests currently answer 404. The theme keeps working (the previous wallpaper
-stays and the portrait hides itself) - see assets/ASSETS.md for the exact filenames and the
-publish steps. Dropping the three files into the assets/ folder of this repository is enough:
-no plugin update is needed, because the URLs point at this repository.
+The Joker wallpaper and the Alfred portrait are not published yet, so those two requests
+currently answer 404. The theme keeps working (the previous wallpaper stays and the portrait
+hides itself) - see assets/ASSETS.md for the exact filenames and the publish steps. Dropping the
+two files into the assets/ folder of this repository is enough: no plugin update is needed,
+because the URLs point at this repository.
+
+Catwoman is palette-only by design: there is no Catwoman artwork, so the 00:00-01:00 window uses
+the same built-in dark background as Midnight and only the black/copper palette changes.
 
 ATTRIBUTION
 -----------

@@ -731,9 +731,9 @@ function createDatThemeRuntime(Host) {
   // Time-locked mode wallpapers and the Alfred portrait live in the Batman Theme repository
   // itself (assets/ folder), so dropping the files there is enough - no plugin update needed.
   // If a file is missing the wallpaper loader keeps the previous image and the portrait hides
-  // itself, instead of breaking the theme.
+  // itself, instead of breaking the theme. Catwoman is palette-only (no artwork), so it has no
+  // wallpaper URL and uses the built-in dark background.
   const JOKER_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/batman-theme/main/assets/joker-gotham-cinematic.webp';
-  const CATWOMAN_WALLPAPER_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/batman-theme/main/assets/catwoman-gotham-cinematic.webp';
   const ALFRED_PORTRAIT_URL = 'https://raw.githubusercontent.com/vk56de2019tt-create/batman-theme/main/assets/alfred-pennyworth-comic-portrait.webp';
   const BATMAN_PRESET_ID = 'builtin:batman';
   const FONTS_URL =
@@ -1465,6 +1465,8 @@ code.inline, .hljs, pre code {
     },
     // Time-locked Catwoman preset (auto 00:00-01:00 local time). Purple-free sleeker black/copper palette.
     // timeLocked presets are excluded from manual pickers; the appearance controller applies them.
+    // Palette-only: there is no Catwoman artwork, so this preset uses no wallpaper URL and falls
+    // back to the built-in dark background, exactly like Midnight.
     'builtin:catwoman': {
       id: 'builtin:catwoman', kind: 'builtin', timeLocked: true, revision: '4.2.1-batman.3', name: 'Catwoman', mode: 'dark',
       colors: {
@@ -1474,7 +1476,7 @@ code.inline, .hljs, pre code {
         status: '#ff6b6b', highlight: '#7fe3b0'
       },
       veil: { header: 0.60, sidebar: 0.62, chat: 0.64, members: 0.62, friends: 0.48, user: 0.70 },
-      wallpaper: { url: CATWOMAN_WALLPAPER_URL, brightness: 1, saturation: 1, blur: 0, dim: 0.16, positionX: 50, positionY: 45, scale: 'cover' }
+      wallpaper: { url: '', brightness: 1, saturation: 1, blur: 0, dim: 0.16, positionX: 50, positionY: 45, scale: 'cover' }
     },
     // Time-locked Joker preset (auto 02:00-03:00 local time). Acid green + purple highlights on near-black.
     'builtin:joker': {

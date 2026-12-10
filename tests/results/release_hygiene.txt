@@ -1,7 +1,7 @@
-# GENERATED 2026-12-10T23:08:30Z
+# GENERATED 2026-12-10T23:28:42Z
 $ python3 tests/release_hygiene_tests.py
 
-FAIL release/dat-theme-batman.plugin.js is byte-identical to src/dat-theme-batman.js  [src 377513 bytes / c90943bcd4b3 ; release 376041 bytes / a581cdf02f9c]
+FAIL release/dat-theme-batman.plugin.js is byte-identical to src/dat-theme-batman.js  [src 377623 bytes / 66b6740de180 ; release 377513 bytes / c90943bcd4b3]
 PASS src and release contain no CR bytes (LF only)
 PASS Start-fresh confirmation reads the default profile name from the live profile table  [Batman]
 PASS Start-fresh confirmation no longer hard-codes "Porcelain Gold"
@@ -9,8 +9,8 @@ PASS Release notes make no unverifiable harness claims  [claimed but not present
 PASS Every suite named in the release notes exists and is wired into tests/run_all.sh  [missing/unwired: -]
 PASS No stale loose tests/*_results.json artifacts are tracked in git  [tracked: -]
 PASS Release notes version matches the plugin @version  [4.2.1-beta.17.batman.4 vs 4.2.1-beta.17.batman.4]
-FAIL Release notes record the SHA-256 of the shipped plugin file  [actual c90943bcd4b36acf ; recorded ['a581cdf02f9c37f57099cfdec9e6e43215614463f2c9d8ae5082c436ca4ed8f4']]
-FAIL Release notes record the byte size of the shipped plugin file  [noted 376,041 ; actual 377513]
+FAIL Release notes record the SHA-256 of the shipped plugin file  [actual 66b6740de1808332 ; recorded ['c90943bcd4b36acf03d7e28946bd47beb6bb3b55843abe49359958b43e47e332']]
+FAIL Release notes record the byte size of the shipped plugin file  [noted 377,513 ; actual 377623]
 PASS README documents the configurable mute shortcut instead of a hard-coded one
 PASS README presents Ctrl+Shift+M as a rebindable default, not a fixed binding
 PASS docs/batmanplan.txt keeps the original plan text verbatim as a prefix

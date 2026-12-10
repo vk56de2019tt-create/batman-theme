@@ -1,4 +1,4 @@
-# GENERATED 2026-12-10T23:08:30Z
+# GENERATED 2026-12-10T23:28:42Z
 $ python3 tests/profile_cancel_tests.py
 
 reference: idle long timers = 1 | after release = 0
@@ -17,9 +17,9 @@ PASS B[reject] old image detached and source cleared; long timers at baseline  [
 PASS B[reject] late old decode reject changes nothing: SVG profile keeps its built-in wallpaper  [ty%3D%22.16%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")]
 PASS B[reject] no replacement Batman request, nothing live, config intact  [({'decodes': 1, 'srcSets': 1}, 0)]
 PASS C old Batman request cancelled (src cleared, handlers detached, browser aborted)  [([{'src': '', 'onload': False, 'onerror': False}], 1)]
-PASS C only the custom wallpaper becomes active: one desktop HTTPS request, one blob, applied  [(1, {'created': ['blob:https://discord.test/4d3d0a05-c7af-4d55-9057-cac65e1aa92d'], 'revoked': []}, '.test/4d3d0a05-c7af-4d55-9057-cac65e1aa92d")')]
+PASS C only the custom wallpaper becomes active: one desktop HTTPS request, one blob, applied  [(1, {'created': ['blob:https://discord.test/cef17af6-eb01-459e-96cd-14824c276f83'], 'revoked': []}, '.test/cef17af6-eb01-459e-96cd-14824c276f83")')]
 PASS C no outstanding long timers; Batman was requested only once  [(1, {'batman': 1, 'legacy': 0, 'custom': 1})]
-PASS C late old Batman result cannot replace the custom wallpaper  [('.test/4d3d0a05-c7af-4d55-9057-cac65e1aa92d")', [])]
+PASS C late old Batman result cannot replace the custom wallpaper  [('.test/cef17af6-eb01-459e-96cd-14824c276f83")', [])]
 PASS D[load] policy branch taken (blocked-policy), nothing fetched for the blocked URL  [('blocked-policy', [])]
 PASS D[load] old Batman work cancelled: image cleared + detached, timers at baseline  [([{'src': '', 'onload': False, 'onerror': False}], 1)]
 PASS D[load] browser aborted the pending Batman request  [[('https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/d4d028b5f04e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp', 'net::ERR_ABORTED')]]

@@ -1,0 +1,31 @@
+MUTATION / FAIL-BEFORE EVIDENCE — Catwoman palette-only (drop the missing artwork)
+==================================================================================
+Suite: tests/static_checks.py  (assertions added: "five hosted URL constants" and
+"Catwoman is palette-only: its preset has no wallpaper URL and no Catwoman artwork constant")
+
+PROBLEM: the 00:00-01:00 Catwoman preset pointed at
+  https://raw.githubusercontent.com/vk56de2019tt-create/batman-theme/main/assets/catwoman-gotham-cinematic.webp
+which does not exist (404). The user's decision: keep the profile and the locked window, drop the
+artwork only, so Catwoman renders palette-only on the built-in dark background.
+
+METHOD: the SAME static_checks.py was run twice. It always reads src/dat-theme-batman.js, so the
+file was swapped for the parent commit's version and back:
+  (a) src = git show HEAD:src/dat-theme-batman.js   (HEAD = the A3 commit, still has the URL)  -> FAIL
+  (b) src = the fixed working-tree source                                                -> PASS
+
+---- (a) BEFORE ------------------------------------------------------------------------
+$ git show HEAD:src/dat-theme-batman.js > src/dat-theme-batman.js ; python3 tests/static_checks.py
+FAIL Exactly five hosted URL constants: pinned Batman, legacy light desktop.jpeg, bat signal, joker, alfred  [6]
+FAIL Catwoman is palette-only: its preset has no wallpaper URL and no Catwoman artwork constant
+  -> the preset still carried CATWOMAN_WALLPAPER_URL, so there were six hosted URLs and a dead
+     404 request every Catwoman window.
+
+---- (b) AFTER -------------------------------------------------------------------------
+$ python3 tests/static_checks.py
+... (all checks PASS)
+size  Batman plugin (current):   377623 bytes (377565 characters)
+sha256 Batman plugin (current):  66b6740de18083324858d55cc27ce14eedc4c1cd7b5c0c1f73b9680fbc6c57e2
+
+No Catwoman URL or artwork filename remains in the plugin; the preset uses
+wallpaper.url === '' and falls back to the built-in dark background (getDefaultWallpaperSource
+returns {kind:'svg', url:''} for a non-Batman dark profile, so paintBg renders the palette only).

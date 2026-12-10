@@ -2,8 +2,8 @@ Batman Theme - release notes and verification
 =============================================
 Version      : 4.2.1-beta.17.batman.4
 Plugin file  : dat-theme-batman.plugin.js (LF line endings)
-SHA-256      : c90943bcd4b36acf03d7e28946bd47beb6bb3b55843abe49359958b43e47e332
-Size         : 377,513 bytes
+SHA-256      : 66b6740de18083324858d55cc27ce14eedc4c1cd7b5c0c1f73b9680fbc6c57e2
+Size         : 377,623 bytes
 Install to   : %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
 Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name unchanged on purpose,
                so existing settings survive the upgrade)
@@ -26,6 +26,10 @@ WHAT CHANGED IN THIS RELEASE
      listeners and cancels the per-sound cleanup timer it had scheduled, and closes the
      AudioContext while ignoring the close() promise, so repeated enable/disable cycles no longer
      leak an orphan AudioContext or leave a stray timer firing into a closed context.
+   - Catwoman is now palette-only. There is no Catwoman artwork in the repository, so the
+     00:00-01:00 window no longer requests a wallpaper URL that answers 404; it uses the same
+     built-in dark background as Midnight and only the black/copper palette changes. The window
+     itself, its lock and its preview button are unchanged.
 
 1. Automatic, hard-locked time windows
    - Catwoman runs automatically from 00:00 to 01:00 local time.
@@ -90,8 +94,8 @@ NOT VERIFIED
 * No live Discord run across a real 00:00 or 02:00 boundary. The window resolution and the
   boundary scheduling are unit-tested and the timer is live in the running client, but no
   overnight observation was made.
-* The three new images are not published yet (Joker wallpaper, Catwoman wallpaper, Alfred
-  portrait). Their URLs point at the assets/ folder of this repository, so dropping the three
+* The two new images are not published yet (Joker wallpaper, Alfred
+  portrait). Their URLs point at the assets/ folder of this repository, so dropping the two
   files in there is enough - no plugin update. Until then those requests answer 404: the
   previous wallpaper stays in place and the portrait hides itself, while the palettes, the
   lock, the effects and the sounds all keep working. See assets/ASSETS.md.
