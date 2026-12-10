@@ -1,4 +1,4 @@
-# GENERATED 2026-12-08T23:40:16Z
+# GENERATED 2026-12-10T22:59:18Z
 $ python3 tests/static_checks.py
 
 PASS JS syntax valid (node --check)
@@ -10,7 +10,7 @@ PASS No long base64 payloads (>=200 chars)
 PASS No removed-embedded-JPEG decoder references (no atob for images)
 PASS Exactly one Batman URL constant, and it is the commit-pinned URL (no mutable main)
 PASS Git blob SHA documented next to the constant
-PASS Exactly two hosted URL constants: Batman and legacy light desktop.jpeg
+PASS Exactly six hosted URL constants: pinned Batman, legacy light desktop.jpeg, bat signal, joker, catwoman, alfred  [6]
 PASS Legacy URL identical to the baseline URL
 PASS Old constants/helpers removed (no dangling references)
 PASS Selection function present and used by loader and dedup key
@@ -23,7 +23,7 @@ PASS Existing preset byte-identical to baseline: builtin:midnight
 PASS Existing preset byte-identical to baseline: builtin:minimal
 PASS Existing preset byte-identical to baseline: builtin:clarity
 PASS Batman preset present and dark
-PASS Version metadata consistent (header == VERSION == 4.2.1-beta.17.batman.2)  [('4.2.1-beta.17.batman.2', '4.2.1-beta.17.batman.2')]
+PASS Version metadata consistent (header == VERSION == 4.2.1-beta.17.batman.N)  [('4.2.1-beta.17.batman.4', '4.2.1-beta.17.batman.4', ['4.2.1-beta.17.batman.4'])]
 PASS Header identifies unofficial derivative
 PASS No NEW no setInterval  [(0, 0)]
 PASS No NEW no scroll listeners  [(0, 0)]
@@ -45,41 +45,26 @@ PASS onPageHide uses the existing cancelDefaultWallpaperLoad helper (once)
 PASS 'wallpaper-manager' teardown uses the existing cancelDefaultWallpaperLoad helper (once), before clearing caches
 PASS Exactly one cancelDefaultWallpaperLoad implementation (no second cancellation path)
 PASS Total cancelDefaultWallpaperLoad call sites = 5 (disable, blocked, profile change, pagehide, teardown)  [6]
-PASS Unchanged vs batman-2-lifecycle-cancel: cancelDefaultWallpaperLoad
-PASS Unchanged vs batman-2-lifecycle-cancel: releaseDefaultImage
-PASS Unchanged vs batman-2-lifecycle-cancel: finishWallpaper
-PASS Unchanged vs batman-2-lifecycle-cancel: useWallpaperResource
-PASS Unchanged vs batman-2-lifecycle-cancel: loadWallpaper
-PASS Unchanged vs batman-2-lifecycle-cancel: cancelCurrentWallpaperLoad
-PASS Unchanged vs batman-2-lifecycle-cancel: setThemeEnabled
-PASS Unchanged vs batman-2-lifecycle-cancel: validateWallpaperUrl
-PASS Unchanged vs batman-2-lifecycle-cancel: getDefaultWallpaperSource
-PASS Unchanged vs batman-2-lifecycle-cancel: requestWallpaperBlob
-PASS Source diff vs batman-2-lifecycle-cancel is additions only (8 lines: 4 calls + 4 comment lines)  [8]
-PASS Unchanged vs batman-2: Batman preset + palette
-PASS Unchanged vs batman-2: pinned Batman URL + blob SHA + legacy URL constants
-PASS Unchanged vs batman-2: getDefaultWallpaperSource
-PASS Unchanged vs batman-2: fixed gold text outline
-PASS Unchanged vs batman-2: SVG fallbacks
-PASS Unchanged vs batman-2: About panel template line
-PASS Unchanged vs batman-2: VERSION constant
-PASS Unchanged vs batman-2: wallpaper URL validation (validateWallpaperUrl)
-PASS Unchanged vs batman-2: host blocklist
-PASS Unchanged vs batman-2: desktop HTTPS adapter (createBetterDiscordHttpRequest)
-PASS Unchanged vs batman-2: requestWallpaperBlob (redirect/MIME/size policy)
-PASS Unchanged vs batman-2: cancelCurrentWallpaperLoad
-PASS Unchanged vs batman-2: setProfileWallpaper and the custom loader (minus the two intentional cancelDefaultWallpaperLoad blocks)
-PASS Unchanged vs batman-2: profile normalization
-PASS Unchanged vs batman-2: config migration
-PASS Unchanged vs batman-2: safe mode entry
-PASS Total source change vs batman-2 stays small (surgical)  [41 changed lines]
 PASS docs/batmanplan.txt: original plan text preserved verbatim as a prefix; status note appended
 PASS PROVENANCE: reference is hash-verified by project convention, not claimed inherently read-only; chmod 444 explained
-PASS Reported sizes are UTF-8 byte lengths and equal the on-disk sizes (not character counts)  [(340786, 340786, 346161, 346161)]
+PASS Time-locked windows are exactly Catwoman 00:00-01:00 and Joker 02:00-03:00
+PASS Locked presets exist and are flagged timeLocked
+PASS Locked presets are hidden from the pickers and cannot be pinned
+PASS Appearance controller honours the lock and schedules its boundaries
+PASS Lock overrides manual, system, scheduled and per-context profiles
+PASS Bat-signal and cape effects exist and respect reduced motion
+PASS Web Audio placeholder sounds exist and no audio bytes are embedded
+PASS Alfred notices are used for this plugin only
+PASS Alfred portrait is hosted, not embedded
+PASS Time-locked assets are hosted from the Batman Theme repository assets folder
+PASS New preferences are defaulted, validated and persisted
+PASS Mute shortcut is registered and removed with the runtime listeners
+PASS Effects and Alfred notices are cleaned up on teardown
+PASS Settings expose the locked modes, previews, volume, mute, effects and Alfred toggles
+PASS Plugin is presented as Batman Theme
+PASS Reported sizes are UTF-8 byte lengths and equal the on-disk sizes (not character counts)  [(340786, 340786, 376041, 376041)]
 PASS Externalized intermediate is 340,786 bytes (SHA-256 verified above)  [340786]
-PASS Previous release (tag batman-2) is 344,145 bytes  [344145]
 size  externalized intermediate: 340786 bytes (340731 characters)
-size  Batman plugin (current):   346161 bytes (346105 characters)   delta vs intermediate: +5375 bytes
-sha256 Batman plugin (current):  72b0d04a96c8c965844627c6bc1295776b5cb38ac06fc3090f04a9ae65c52b73
-size  previous release batman-2: 344145 bytes; sha256 0ed9940cdb1985c10f67394de07fe148aede3568b32add589c52115cb5b69c45
+size  Batman plugin (current):   376041 bytes (375983 characters)   delta vs intermediate: +35255 bytes
+sha256 Batman plugin (current):  a581cdf02f9c37f57099cfdec9e6e43215614463f2c9d8ae5082c436ca4ed8f4
 exit code: 0

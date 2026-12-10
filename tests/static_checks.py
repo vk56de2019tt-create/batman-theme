@@ -37,8 +37,8 @@ def preset_block(src, pid):
 for pid in ('builtin:porcelain-gold', 'builtin:midnight', 'builtin:minimal', 'builtin:clarity'):
     check('Existing preset byte-identical to baseline: ' + pid, preset_block(S, pid) is not None and preset_block(S, pid).rstrip(',') == preset_block(B, pid).rstrip(','))
 check('Batman preset present and dark', "'builtin:batman'" in S and "name: 'Batman', mode: 'dark'" in S)
-ver = set(re.findall(r"4\.2\.1-beta\.17\.batman\.3", S)); hdr = re.search(r"@version (\S+)", S).group(1); const = re.search(r"const VERSION = '([^']+)'", S).group(1)
-check('Version metadata consistent (header == VERSION == 4.2.1-beta.17.batman.3)', hdr == const == '4.2.1-beta.17.batman.3', (hdr, const))
+ver = set(re.findall(r"4\.2\.1-beta\.17\.batman\.\d+", S)); hdr = re.search(r"@version (\S+)", S).group(1); const = re.search(r"const VERSION = '([^']+)'", S).group(1)
+check('Version metadata consistent (header == VERSION == 4.2.1-beta.17.batman.N)', hdr == const and re.fullmatch(r'4\.2\.1-beta\.17\.batman\.\d+', hdr) and ver == {hdr}, (hdr, const, sorted(ver)))
 check('Header identifies unofficial derivative', 'Unofficial Batman Edition derivative' in S)
 for pat, name in ((r'setInterval\(', 'no setInterval'), (r"addEventListener\('scroll'", 'no scroll listeners')):
     check('No NEW ' + name, len(re.findall(pat, S)) <= len(re.findall(pat, B)), (len(re.findall(pat, S)), len(re.findall(pat, B))))

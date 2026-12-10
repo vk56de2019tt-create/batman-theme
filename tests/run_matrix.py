@@ -68,12 +68,16 @@ with sync_playwright() as p:
     finally: s.close()
 
 # ---- Version in About panel (fix 4) ----
+import re as _re
+_SRC = open(B, encoding='utf-8').read()
+VERSION = _re.search(r"const VERSION = '([^']+)'", _SRC).group(1)
 with sync_playwright() as p:
     s = Session(p, B, seed=seed_from(mk('builtin:batman')))
     try:
         s.start_plugin(); s.open_settings()
         about = s.page.evaluate("()=>{const h=[...document.querySelectorAll('#dat-theme-settings-dialog h3')].find(x=>x.textContent.includes('About')); return h? h.nextElementSibling.textContent : ''}")
-        check('A1 About panel shows the live Batman Edition VERSION, no stale beta.17 text', 'Batman Theme 4.2.1-beta.17.batman.3 (Batman Edition' in about and '(desktop preview)' not in about.replace('Batman Edition · desktop preview)', ''), about[:70])
+        check('A1 About panel shows the live Batman Edition VERSION, no stale beta.17 text',
+              ('Batman Theme ' + VERSION + ' (Batman Edition') in about and '(desktop preview)' not in about.replace('Batman Edition · desktop preview)', ''), about[:70])
     finally: s.close()
 
 # ---- Switching, restart, migration (unchanged from first pass) ----

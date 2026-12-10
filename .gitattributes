@@ -1,0 +1,28 @@
+# Normalize text files to LF in the repository and in the working tree.
+# Without this, Windows checkouts with core.autocrlf=true rewrite the plugin
+# to CRLF, which changes its SHA-256 and breaks the LF-only static checks.
+*.js text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+*.sh text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.css text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# Binary assets are never line-ending converted.
+*.webp binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+
+# The immutable baseline reference must stay byte-identical to the blob that
+# was imported; it is hash-pinned, so it must never be converted.
+baseline/externalized-intermediate/*.txt -text

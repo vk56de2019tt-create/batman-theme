@@ -1,11 +1,11 @@
-# GENERATED 2026-12-08T23:40:16Z
+# GENERATED 2026-12-10T22:59:18Z
 $ python3 tests/run_matrix.py
 
 PASS S1 fresh install: pinned Batman WebP applied  [e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp")]
 PASS S1 fresh install: exactly one Batman request, to the commit-pinned URL  [{'batman': 1, 'legacy': 0, 'custom': 0}]
 PASS S1 fresh install: no blob/object URLs on default path, no errors, no unexpected requests  [(0, [], [])]
 PASS S1 fresh install: Batman is the active profile  [builtin:batman]
-PASS S1 stored config holds no image bytes  [529]
+PASS S1 stored config holds no image bytes  [623]
 PASS S2 offline: falls back to the built-in SVG, no uncaught errors
 PASS S2 retry after recovery loads Batman (no permanent latch)  [e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp")]
 PASS P1 Batman preset -> Batman WebP only  [{'batman': 1, 'legacy': 0, 'custom': 0}]
@@ -17,12 +17,12 @@ PASS P4 Batman clone (dark) -> Batman WebP  [{'batman': 1, 'legacy': 0, 'custom'
 PASS P5 Batman clone with color mode changed to LIGHT -> still Batman WebP  [('e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp")', {'batman': 1, 'legacy': 0, 'custom': 0})]
 PASS P6 Midnight clone -> SVG, no hosted requests  [{'batman': 0, 'legacy': 0, 'custom': 0}]
 PASS P7 Porcelain clone (light) -> desktop.jpeg  [{'batman': 0, 'legacy': 1, 'custom': 0}]
-PASS C1 custom wallpaper actually becomes active (decoded blob from the custom URL)  [('cord.test/42f84253-d699-485b-a7ed-3c66cf28f482")', {'batman': 0, 'legacy': 0, 'custom': 1})]
+PASS C1 custom wallpaper actually becomes active (decoded blob from the custom URL)  [('cord.test/ac75247a-2cf9-43dd-973f-aa66ef75f347")', {'batman': 0, 'legacy': 0, 'custom': 1})]
 PASS C1 custom wallpaper takes precedence: Batman and legacy never requested  [({'batman': 0, 'legacy': 0, 'custom': 1}, [])]
 PASS C1 saved custom URL intact  [{'url': 'https://example.com/custom.png', 'brightness': 1, 'saturation': 1, 'blur': 0, 'dim': 0, 'positionX': 50, 'positionY': 50, 'scale': 'cover'}]
-PASS C2 persistence: after a reload from stored data the custom wallpaper is active again  [('cord.test/6080759c-f073-4b60-9754-3c927e50e6d1")', {'batman': 0, 'legacy': 0, 'custom': 1})]
+PASS C2 persistence: after a reload from stored data the custom wallpaper is active again  [('cord.test/b3cc3469-816f-453d-ac28-232d018c97a6")', {'batman': 0, 'legacy': 0, 'custom': 1})]
 PASS C3 "Use profile default background" (real button) restores Batman and clears the saved URL  [(True, 'e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp")', "''")]
-PASS A1 About panel shows the live Batman Edition VERSION, no stale beta.17 text  [Dat Theme 4.2.1-beta.17.batman.2 (Batman Edition · desktop preview) · ]
+PASS A1 About panel shows the live Batman Edition VERSION, no stale beta.17 text  [Batman Theme 4.2.1-beta.17.batman.4 (Batman Edition · desktop preview)]
 PASS S7 Batman -> Midnight -> Batman -> Porcelain repaint correctly each time  [['2Fg%3E%3C%2Fsvg%3E")', 'c/batman-moon.webp")', '/main/desktop.jpeg")']]
 PASS S7 switching makes bounded requests (<=1 Batman, <=1 legacy)  [{'batman': 1, 'legacy': 1, 'custom': 0}]
 PASS S8 plugin-level stop/start x3: Batman applied, no errors, no blob URLs  [([], 0)]

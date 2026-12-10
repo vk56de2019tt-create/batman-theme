@@ -1,1 +1,7 @@
 __pycache__/
+*.pyc
+
+# Write-only test artifacts. The suites create these as a side effect; no test
+# reads them, and keeping stale copies in the repository made the release notes
+# claim results the current source does not produce.
+tests/*_results.json

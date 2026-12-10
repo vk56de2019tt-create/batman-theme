@@ -19,6 +19,39 @@ WEBP = _img('WEBP', (1600, 900), (6, 6, 8), (235, 235, 240))
 JPEG = _img('JPEG', (1600, 900), (200, 210, 230), (250, 240, 200))
 PNG = _img('PNG', (1600, 900), (20, 60, 20), (240, 80, 80))
 PAGE = '<!doctype html><html><head><title>t</title></head><body><div id="app-mount"></div></body></html>'
+# Deterministic clock. The plugin resolves its time-locked appearance windows from
+# the real local wall clock, so a suite that runs at 00:30 would see the Catwoman
+# window and a suite that runs at 15:00 would not. Pinning "now" makes every run
+# identical regardless of when it is executed.
+#
+# The pin is expressed as a LOCAL wall-clock spec [y, mo, d, h, mi] resolved by
+# Chromium itself (which has the full timezone database) against the context's
+# timezone_id, so no tzdata is needed on the Python side. The shift is a constant
+# offset on Date.now()/no-arg new Date(), so elapsed-time maths (wallpaper
+# deadlines, retry budgets) is untouched: the offset cancels out of every
+# Date.now() difference. Timers are NOT faked, so the real async paths still run.
+CLOCK = """(()=>{
+const RealDate = Date;
+const spec = window.__clockSpec;
+if (!spec) return;
+const target = new RealDate(spec[0], spec[1] - 1, spec[2], spec[3], spec[4], 0, 0).getTime();
+const offset = target - RealDate.now();
+function FakeDate(){
+  if (!(this instanceof FakeDate)) return new RealDate(RealDate.now() + offset).toString();
+  const args = Array.prototype.slice.call(arguments);
+  if (args.length === 0) return new RealDate(RealDate.now() + offset);
+  return new (Function.prototype.bind.apply(RealDate, [null].concat(args)))();
+}
+FakeDate.prototype = RealDate.prototype;
+FakeDate.now = function(){ return RealDate.now() + offset; };
+FakeDate.parse = RealDate.parse;
+FakeDate.UTC = RealDate.UTC;
+window.Date = FakeDate;
+})()"""
+# Default pinned local time: noon on a fixed date, so no time-locked window is
+# active unless a test explicitly asks for one.
+DEFAULT_CLOCK = [2026, 6, 15, 12, 0]
+DEFAULT_TIMEZONE = 'America/Chicago'
 MOCK = """(()=>{
 window.__bd = window.__bdSeed || {};
 window.__objUrls = 0; window.__blobs = { created: [], revoked: [] };
@@ -74,14 +107,25 @@ window.require = function(name){
 
 class Session:
     """One Chromium page with the plugin loaded. Used by run() and by the lifecycle tests."""
-    def __init__(self, pw, src, seed=None, hold_decode=False, hold_load=False, fail=False, custom=True):
+    def __init__(self, pw, src, seed=None, hold_decode=False, hold_load=False, fail=False, custom=True,
+                 clock=None, timezone=None):
         self.code = open(src).read(); self.hits = {'batman': 0, 'legacy': 0, 'custom': 0}; self.urls = []; self.other = []; self.held = []
         self.mode = 'fail' if fail else 'ok'; self.hold_load = hold_load; self.errs = []
-        self.br = pw.chromium.launch(); self.ctx = self.br.new_context(viewport={'width': 1440, 'height': 900}); self.page = self.ctx.new_page()
+        self.clock = list(clock) if clock else list(DEFAULT_CLOCK)
+        self.timezone = timezone or DEFAULT_TIMEZONE
+        self.br = pw.chromium.launch()
+        # timezone_id pins the context's local timezone so 'local time' is the
+        # same number on every machine; the CLOCK script then pins the local
+        # wall-clock time itself. Together they make the appearance controller
+        # deterministic (which locked window, if any, is active).
+        self.ctx = self.br.new_context(viewport={'width': 1440, 'height': 900}, timezone_id=self.timezone)
+        self.page = self.ctx.new_page()
         self.failed = []; self.page.on('requestfailed', lambda r: self.failed.append((r.url, r.failure)))
         self.page.on('pageerror', lambda e: self.errs.append(str(e)))
         self.page.on('console', lambda m: self.errs.append(m.text) if m.type == 'error' else None)
         self.ctx.route('**/*', self._route)
+        self.page.add_init_script('window.__clockSpec = ' + json.dumps(self.clock) + ';')
+        self.page.add_init_script(CLOCK)
         if custom:
             self.page.expose_function('__nodeGet', self._node_get); self.page.add_init_script(NODE_STUB)
         self.page.add_init_script(HOOKS)

@@ -1,0 +1,34 @@
+MUTATION CHECKS for tests/release_hygiene_tests.py (15 checks). Part of run_all.sh; the fail-before
+evidence below was produced by running the SAME test file against the parent commit
+(23ca-parent / be23d10 worktree) before the corresponding fix, then against the fixed source.
+Each mutant changes exactly one thing, so at least one check must fail when it is reverted.
+
+A9.1  release copy diverges from src (parent commit: src 376,041 B vs release 375,682 B)
+      parent                                               FAIL  (byte-identical check)
+      fixed                                                PASS
+A9.2  Start-fresh hard-codes "Porcelain Gold" (parent commit)
+      parent                                               FAIL  (dynamic-name + no-hard-code checks)
+      fixed                                                PASS
+A9.3  Release notes claim harnesses that do not exist (parent commit)
+      parent                                               FAIL  (unverifiable-harness-claims check)
+      fixed                                                PASS
+A9.4  Loose tests/*_results.json tracked in git (parent commit)
+      parent                                               FAIL  (no-stale-artifacts check)
+      fixed                                                PASS
+A9.5  Release notes record a stale SHA-256 / byte size (parent commit)
+      parent                                               FAIL  (sha + size checks)
+      fixed                                                PASS
+A9.6  README advertises Ctrl+Shift+M as a fixed binding (parent commit)
+      parent                                               FAIL  (rebindable-default check)
+      fixed                                                PASS
+A9.7  plan prefix / .gitattributes regressions
+      parent                                               PASS  (already correct; guarded so they stay correct)
+A9.9  Start-fresh dialog runtime text (parent commit)
+      parent                                               FAIL  (runtime check - dialog names a hard-coded profile)
+      fixed                                                PASS
+
+Recorded run (2026-12-09, Windows, Python 3.13.3, Playwright 1.65.3):
+  parent commit (be23d10 + A9 edits not yet applied)      7/14 pass   (7 fail)
+  current source (A9 fixes applied)                      15/15 pass
+The two checks added after the first fail-before run (size regex + README rebindable wording)
+were added to close a false PASS; the final 15/15 is the authoritative number.

@@ -2,7 +2,7 @@
  * @name Batman Theme
  * @author Dat Theme
  * @description Batman Theme desktop adapter (experimental port of the 4.2.0 theme engine). Unofficial Batman Edition derivative of 4.2.1-beta.17 with an externally hosted Batman/moon default wallpaper, automatic time-locked Catwoman (00:00-01:00) and Joker (02:00-03:00) modes, bat-signal/cape transitions, optional theme sounds, and Alfred-style notices.
- * @version 4.2.1-beta.17.batman.3
+ * @version 4.2.1-beta.17.batman.4
  */
 
 'use strict';
@@ -619,7 +619,7 @@ function createDatThemeRuntime(Host) {
   // Plugin runtimes share this DOM marker. The current version is parsed once; owner state is
   // cached and invalidated only by marker/root ownership mutations. Ownership
   // is claimed before this runtime mutates managed Discord DOM.
-  const VERSION = '4.2.1-beta.17.batman.3';
+  const VERSION = '4.2.1-beta.17.batman.4';
   const OWNER_ID = 'dat-theme-runtime-owner';
   const ROOT_OWNER_ATTR = 'data-dat-theme-owner-version';
   const ROOT_OWNER_INSTANCE_ATTR = 'data-dat-theme-owner-instance';
@@ -4897,7 +4897,11 @@ code.inline, .hljs, pre code {
   }
 
   async function discardSavedConfigAndStartFresh() {
-    if (!await askForConfirmation('Start fresh', 'The current saved configuration will be replaced with the default Porcelain Gold profile. A recovery copy of the original data will be kept.', 'Start fresh')) return;
+    // The default profile is a constant, but it is read from the live profile table so
+    // the sentence can never drift from makeDefaultConfig() again.
+    const defaultProfileId = makeDefaultConfig().activeProfileId;
+    const defaultProfileName = (BUILTIN_PROFILES[defaultProfileId] && BUILTIN_PROFILES[defaultProfileId].name) || 'default';
+    if (!await askForConfirmation('Start fresh', 'The current saved configuration will be replaced with the default ' + defaultProfileName + ' profile. A recovery copy of the original data will be kept.', 'Start fresh')) return;
     let original = '';
     try { original = localStorage.getItem(CONFIG_KEY) || localStorage.getItem(LEGACY_CONFIG_KEY) || ''; }
     catch (_) { setSettingsStatus('Could not read the current saved configuration. Nothing was changed.', true); return; }

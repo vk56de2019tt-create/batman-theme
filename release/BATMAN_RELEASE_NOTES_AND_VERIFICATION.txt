@@ -1,15 +1,28 @@
 Batman Theme - release notes and verification
 =============================================
-Version      : 4.2.1-beta.17.batman.3
-Plugin file  : dat-theme-batman.plugin.js (382,009 bytes CRLF / 375,682 bytes LF)
-SHA-256      : 683dec7b6d396bb4d3f6230ab352d9a8e401da92f686904cc35a236b05bef646 (CRLF)
-               f9d6ff28528f8498f09c08a756820cf9c1e5e669ac1b067da0913782c335e936 (LF)
+Version      : 4.2.1-beta.17.batman.4
+Plugin file  : dat-theme-batman.plugin.js (LF line endings)
+SHA-256      : a581cdf02f9c37f57099cfdec9e6e43215614463f2c9d8ae5082c436ca4ed8f4
+Size         : 376,041 bytes
 Install to   : %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
 Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name unchanged on purpose,
                so existing settings survive the upgrade)
 
 WHAT CHANGED IN THIS RELEASE
 -----------------------------
+0. Fixes and release hygiene in this build (batman.4)
+   - The "Discard saved configuration and start fresh" confirmation now names the real default
+     profile by reading it from the profile table, instead of a hard-coded name that could drift
+     away from makeDefaultConfig().
+   - The release notes no longer claim test harnesses that are not in the repository.
+   - The stale, write-only tests/*_results.json artifacts are no longer tracked; the suites
+     regenerate them on each run.
+   - The release copy (release/dat-theme-batman.plugin.js) is now proven byte-identical to the
+     source on every commit, and the recorded SHA-256 and size are stamped from the real file.
+   - Test suites are now deterministic: the browser clock and timezone are pinned, so results no
+     longer depend on the wall-clock time the suite happens to run at (previously a run between
+     00:00-01:00 or 02:00-03:00 could see a locked window and fail unrelated assertions).
+
 1. Automatic, hard-locked time windows
    - Catwoman runs automatically from 00:00 to 01:00 local time.
    - Joker runs automatically from 02:00 to 03:00 local time.
@@ -59,15 +72,14 @@ VERIFICATION PERFORMED
 -----------------------
 node --check                     PASS
 tests/static_checks.py           PASS (all checks)
+tests/release_hygiene_tests.py   PASS (all checks)
 tests/lifecycle_tests.py         PASS 13/13
 tests/cancellation_tests.py      PASS 47/47
 tests/profile_cancel_tests.py    PASS 63/63
 tests/run_matrix.py              PASS 28/28
 tests/viewport_check.py          PASS
-Purpose-built harnesses          PASS (locked-window resolution, Web Audio stingers,
-                                  bat-signal/cape effects, Alfred toast)
 
-Environment, commands and the raw output are in tests/results/local-run-2026-12-08/.
+Environment, commands and the raw output are in tests/results/.
 
 NOT VERIFIED
 ------------

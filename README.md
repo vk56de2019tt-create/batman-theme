@@ -20,7 +20,8 @@ FEATURES
 * Bat-signal flash and cape-sweep transition effects when a window opens
   (reduced-motion and performance-mode aware, cleaned up on teardown).
 * Short synthesized theme sounds (joker, catwoman, bat-signal, Alfred) with a volume slider,
-  a mute toggle and the Ctrl+Shift+M mute shortcut. No audio bytes are embedded.
+  a mute toggle and a configurable mute shortcut (default Ctrl+Shift+M). No audio bytes
+  are embedded.
 * Alfred-style notices for this plugin's own messages only, with the hosted Alfred portrait.
   Discord's own notifications are never intercepted, and the setting can be turned off to go
   back to standard toasts.
@@ -40,7 +41,7 @@ Shortcuts
 ---------
 Alt+Shift+T          open settings (reassignable)
 Ctrl+Alt+Shift+D     toggle the theme on/off
-Ctrl+Shift+M         mute/unmute theme sounds
+Ctrl+Shift+M         mute/unmute theme sounds (reassignable in settings)
 Ctrl+Shift+F12      emergency safe mode
 Ctrl+Shift+P         preset command palette (optional)
 
