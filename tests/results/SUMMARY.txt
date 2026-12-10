@@ -1,8 +1,9 @@
 node_check                         exit=0   $ node --check src/dat-theme-batman.js
 static_checks                      exit=0   $ python3 tests/static_checks.py
-release_hygiene                    exit=0   $ python3 tests/release_hygiene_tests.py
+release_hygiene                    exit=1   $ python3 tests/release_hygiene_tests.py
 scenario_matrix                    exit=0   $ python3 tests/run_matrix.py
 lifecycle_tests                    exit=0   $ python3 tests/lifecycle_tests.py
+audio_lifecycle                    exit=0   $ python3 tests/audio_lifecycle_tests.py
 cancellation_tests                 exit=0   $ python3 tests/cancellation_tests.py
 profile_cancel_tests               exit=0   $ python3 tests/profile_cancel_tests.py
 viewport_check                     exit=0   $ python3 tests/viewport_check.py

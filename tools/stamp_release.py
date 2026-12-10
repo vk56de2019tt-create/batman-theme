@@ -36,8 +36,10 @@ size = len(src_bytes)
 notes = open(NOTES, encoding='utf-8').read()
 original = notes
 
-notes = re.sub(r'^SHA-256\s+:\s+__SHA256__\s*$', 'SHA-256      : ' + sha, notes, flags=re.M)
-notes = re.sub(r'^Size\s+:\s+__SIZE__ bytes\s*$', 'Size         : %s bytes' % format(size, ','), notes, flags=re.M)
+# Accept either a first-time placeholder or an already-stamped value, so the
+# script is idempotent across the many commits in this release.
+notes = re.sub(r'^SHA-256\s+:\s+(?:__SHA256__|[0-9a-f]{64})\s*$', 'SHA-256      : ' + sha, notes, flags=re.M)
+notes = re.sub(r'^Size\s+:\s+(?:__SIZE__|[0-9,]+)\s+bytes\s*$', 'Size         : %s bytes' % format(size, ','), notes, flags=re.M)
 
 if '__SHA256__' in notes or '__SIZE__' in notes:
     print('FAIL: the release notes still contain a placeholder. Update tools/stamp_release.py.')

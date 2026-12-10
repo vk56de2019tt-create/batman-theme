@@ -3527,6 +3527,17 @@ code.inline, .hljs, pre code {
   let themeAudioContext = null;
   let themeAudioMaster = null;
   let themeAudioUnlockArmed = false;
+  let themeAudioUnlockListener = null; // owned so teardown can detach it even if it never fired
+  const themeSoundTimers = []; // owned cleanup timers, cleared on teardown
+  function scheduleThemeSoundCleanup(callback, delayMs) {
+    const id = window.setTimeout(function () {
+      const index = themeSoundTimers.indexOf(id);
+      if (index !== -1) themeSoundTimers.splice(index, 1);
+      try { callback(); } catch (_) {}
+    }, Math.max(0, delayMs));
+    themeSoundTimers.push(id);
+    return id;
+  }
   function themeAudioPrefs() {
     const prefs = appConfig.preferences || {};
     const volume = typeof prefs.audioVolume === 'number' && Number.isFinite(prefs.audioVolume) ? prefs.audioVolume : 0.4;
@@ -3554,7 +3565,9 @@ code.inline, .hljs, pre code {
       try { ensureThemeAudio(); } catch (_) {}
       window.removeEventListener('pointerdown', unlock, true);
       window.removeEventListener('keydown', unlock, true);
+      if (themeAudioUnlockListener === unlock) themeAudioUnlockListener = null;
     };
+    themeAudioUnlockListener = unlock;
     window.addEventListener('pointerdown', unlock, true);
     window.addEventListener('keydown', unlock, true);
   }
@@ -3613,7 +3626,7 @@ code.inline, .hljs, pre code {
         synthVoice(ctx, bus, 'sine', now + 0.18, 0.55, 0.26, { from: 1318, to: 1318 });
         synthVoice(ctx, bus, 'sine', now + 0.05, 0.5, 0.1, { from: 1760, to: 1760 });
       }
-      window.setTimeout(function () { try { bus.disconnect(); } catch (_) {} }, 1600);
+      scheduleThemeSoundCleanup(function () { try { bus.disconnect(); } catch (_) {} }, 1600);
     } catch (_) {}
   }
   function removeAlfredToastContainer() {
@@ -3746,10 +3759,27 @@ code.inline, .hljs, pre code {
     clearTransientEffects();
     if (previewRevertTimer) { window.clearTimeout(previewRevertTimer); previewRevertTimer = 0; }
     removeAlfredToastContainer();
+    // Cancel every owned sound cleanup timer so it cannot fire into a closed context.
+    themeSoundTimers.forEach(function (id) { try { window.clearTimeout(id); } catch (_) {} });
+    themeSoundTimers.length = 0;
+    // Detach the lazy-unlock listeners even if the user never interacted before
+    // disabling the theme; otherwise a later pointerdown builds an orphan context.
+    if (themeAudioUnlockListener) {
+      try {
+        window.removeEventListener('pointerdown', themeAudioUnlockListener, true);
+        window.removeEventListener('keydown', themeAudioUnlockListener, true);
+      } catch (_) {}
+      themeAudioUnlockListener = null;
+    }
+    themeAudioUnlockArmed = false;
     if (themeAudioContext) {
-      try { themeAudioContext.close(); } catch (_) {}
+      const closing = themeAudioContext;
       themeAudioContext = null;
       themeAudioMaster = null;
+      try {
+        const result = closing.close();
+        if (result && typeof result.catch === 'function') result.catch(function () {});
+      } catch (_) {}
     }
   }
 

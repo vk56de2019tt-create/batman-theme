@@ -2,8 +2,8 @@ Batman Theme - release notes and verification
 =============================================
 Version      : 4.2.1-beta.17.batman.4
 Plugin file  : dat-theme-batman.plugin.js (LF line endings)
-SHA-256      : a581cdf02f9c37f57099cfdec9e6e43215614463f2c9d8ae5082c436ca4ed8f4
-Size         : 376,041 bytes
+SHA-256      : c90943bcd4b36acf03d7e28946bd47beb6bb3b55843abe49359958b43e47e332
+Size         : 377,513 bytes
 Install to   : %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
 Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name unchanged on purpose,
                so existing settings survive the upgrade)
@@ -22,6 +22,10 @@ WHAT CHANGED IN THIS RELEASE
    - Test suites are now deterministic: the browser clock and timezone are pinned, so results no
      longer depend on the wall-clock time the suite happens to run at (previously a run between
      00:00-01:00 or 02:00-03:00 could see a locked window and fail unrelated assertions).
+   - Audio lifecycle: disabling the theme now detaches the lazy pointerdown/keydown "unlock"
+     listeners and cancels the per-sound cleanup timer it had scheduled, and closes the
+     AudioContext while ignoring the close() promise, so repeated enable/disable cycles no longer
+     leak an orphan AudioContext or leave a stray timer firing into a closed context.
 
 1. Automatic, hard-locked time windows
    - Catwoman runs automatically from 00:00 to 01:00 local time.

@@ -1,0 +1,13 @@
+# GENERATED 2026-12-10T23:08:30Z
+$ python3 tests/audio_lifecycle_tests.py
+
+PASS A3 setup: AudioContext stays lazy (none built before any interaction)  [{'count': 0, 'closed': 0, 'states': []}]
+PASS A3 disabled theme: unlock pointerdown listener is detached (no orphan AudioContext)  [({'count': 0, 'closed': 0, 'states': []}, {'count': 0, 'closed': 0, 'states': []})]
+PASS A3 unlock creates the AudioContext on first interaction  [{'count': 1, 'closed': 0, 'states': ['running']}]
+PASS A3 a theme sound scheduled its 1600 ms bus-cleanup timer  [1]
+PASS A3 teardown cancels the pending sound-cleanup timer (no orphan setTimeout)
+PASS A3 teardown closes the AudioContext  [{'count': 1, 'closed': 1, 'states': ['closed']}]
+PASS A3 no page errors
+
+7/7 passed
+exit code: 0

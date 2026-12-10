@@ -1,0 +1,39 @@
+MUTATION / FAIL-BEFORE EVIDENCE — Work Item A3 (audio-lifecycle teardown)
+=======================================================================
+Suite: tests/audio_lifecycle_tests.py   (wired into tests/run_all.sh as `audio_lifecycle`)
+
+Harness control: tests/live_harness.py now records every AudioContext the plugin
+builds (window.__audioCtx), every close() call (window.__audioClosed) and every
+pending timeout id+delay (window.__timers). The tests then drive the real plugin
+object via window.__inst.stop() — no mocks of the code under test.
+
+METHOD: the SAME test file was run twice:
+  (a) against the parent commit's plugin source  (git a0deaf5:src/dat-theme-batman.js)  -> FAIL
+  (b) against the fixed working-tree source       (src/dat-theme-batman.js)             -> PASS
+
+---- (a) BEFORE the fix — parent commit a0deaf5 --------------------------------------
+$ python3 tests/audio_lifecycle_tests.py <parent-src>
+PASS A3 setup: AudioContext stays lazy (none built before any interaction)
+FAIL A3 disabled theme: unlock pointerdown listener is detached (no orphan AudioContext)
+     [({'count': 0, 'closed': 0, 'states': []}, {'count': 1, 'closed': 0, 'states': ['running']})]
+PASS A3 unlock creates the AudioContext on first interaction
+PASS A3 a theme sound scheduled its 1600 ms bus-cleanup timer  [1]
+FAIL A3 teardown cancels the pending sound-cleanup timer (no orphan setTimeout)  [1]
+PASS A3 teardown closes the AudioContext
+PASS A3 no page errors
+5/7 passed
+  -> Root cause shown live: after disable, a plain pointerdown rebuilt an
+     AudioContext that nothing owned (count 0 -> 1, state 'running', never closed),
+     and the 1600 ms bus-cleanup timer was still pending after stop().
+
+---- (b) AFTER the fix — working tree -------------------------------------------------
+$ node --check src/dat-theme-batman.js && python3 tests/audio_lifecycle_tests.py
+PASS A3 setup: AudioContext stays lazy (none built before any interaction)
+PASS A3 disabled theme: unlock pointerdown listener is detached (no orphan AudioContext)
+     [({'count': 0, ...}, {'count': 0, ...})]
+PASS A3 unlock creates the AudioContext on first interaction
+PASS A3 a theme sound scheduled its 1600 ms bus-cleanup timer  [1]
+PASS A3 teardown cancels the pending sound-cleanup timer (no orphan setTimeout)  [0]
+PASS A3 teardown closes the AudioContext
+PASS A3 no page errors
+7/7 passed

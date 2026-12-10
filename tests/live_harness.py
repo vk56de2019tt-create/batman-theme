@@ -74,11 +74,22 @@ Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, g
   d.set.call(this, v); } });
 // Outstanding long (>=5 s) timers: the wallpaper total-deadline (15 s), request budget (10 s) and fallback (10 s) timers.
 window.__longTimers = new Map();
+window.__timers = new Map(); // every pending timeout id -> delay, so teardown leaks are observable
 const _st = window.setTimeout.bind(window), _ct = window.clearTimeout.bind(window);
 window.setTimeout = function(fn, ms){ const rest = Array.prototype.slice.call(arguments, 2);
-  const id = _st(function(){ window.__longTimers.delete(id); return typeof fn === 'function' ? fn.apply(this, arguments) : undefined; }, ms, ...rest);
-  if (Number(ms) >= 5000) window.__longTimers.set(id, Number(ms)); return id; };
-window.clearTimeout = function(id){ window.__longTimers.delete(id); return _ct(id); };
+  const id = _st(function(){ window.__longTimers.delete(id); window.__timers.delete(id); return typeof fn === 'function' ? fn.apply(this, arguments) : undefined; }, ms, ...rest);
+  if (Number(ms) >= 5000) window.__longTimers.set(id, Number(ms)); window.__timers.set(id, Number(ms)); return id; };
+window.clearTimeout = function(id){ window.__longTimers.delete(id); window.__timers.delete(id); return _ct(id); };
+// AudioContext tracker: every context the plugin constructs is recorded so a test can
+// prove that teardown actually closes it (and that a leaked unlock listener cannot
+// silently build a new one after the theme was disabled).
+window.__audioCtx = []; window.__audioClosed = 0;
+(()=>{ const RealAC = window.AudioContext || window.webkitAudioContext; if (!RealAC) return;
+  function Tracked(){ const c = new RealAC(); window.__audioCtx.push(c);
+    const realClose = c.close.bind(c); c.close = function(){ window.__audioClosed++; return realClose(); }; return c; }
+  Tracked.prototype = RealAC.prototype;
+  window.AudioContext = Tracked; if (window.webkitAudioContext) window.webkitAudioContext = Tracked;
+})();
 })()"""
 NODE_STUB = """(()=>{
 window.__nodeReqs = []; window.__holdNode = false; window.__nodeIgnoresDestroy = false;
@@ -174,6 +185,13 @@ class Session:
     def long_timers(self): return self.page.evaluate('()=>window.__longTimers.size')
     def node_reqs(self): return self.page.evaluate('()=>window.__nodeReqs.map(r=>({url:r.url,ended:r.ended,destroyed:r.destroyed,responded:r.responded}))')
     def blobs(self): return self.page.evaluate('()=>({created:window.__blobs.created.slice(),revoked:window.__blobs.revoked.slice()})')
+    # ---- audio-context helpers used by the audio lifecycle tests ----
+    def audio_state(self): return self.page.evaluate("()=>({count: window.__audioCtx.length, closed: window.__audioClosed, states: window.__audioCtx.map(c=>c.state)})")
+    def dispatch_pointerdown(self): self.page.evaluate("()=>window.dispatchEvent(new Event('pointerdown'))"); self.page.wait_for_timeout(150)
+    def dispatch_keydown(self, key='x'): self.page.evaluate("(k)=>window.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true}))", key); self.page.wait_for_timeout(150)
+    def stop_plugin(self):
+        self.page.evaluate("()=>{ if (window.__inst) window.__inst.stop(); }"); self.page.wait_for_timeout(300)
+    def pending_timers(self, lo=0, hi=1e9): return self.page.evaluate("([lo,hi])=>Array.from(window.__timers.values()).filter(ms=>ms>=lo&&ms<=hi).length", [lo, hi])
     def imgs(self): return self.page.evaluate("()=>window.__imgs.map(e=>({src:e.getAttribute('src')||'',onload:e.onload!==null,onerror:e.onerror!==null}))")
     def set_flag(self, name, value): self.page.evaluate('([n,v])=>{window[n]=v}', [name, value])
     def release_node(self, i): self.page.evaluate('(i)=>window.__releaseNode(i)', i); self.page.wait_for_timeout(500)
