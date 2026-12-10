@@ -2,8 +2,8 @@ Batman Theme - release notes and verification
 =============================================
 Version      : 4.2.1-beta.17.batman.4
 Plugin file  : dat-theme-batman.plugin.js (LF line endings)
-SHA-256      : 42b2aae6c5acd025800aa57e42e3e33a59e3d5de4f1de3f8e9ad9e5d7de042b8
-Size         : 380,121 bytes
+SHA-256      : 8f58e85c0c0545dfc7cc9e99d20dd8fad7a474444e880366696b48e00f15c155
+Size         : 380,152 bytes
 Install to   : %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
 Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name unchanged on purpose,
                so existing settings survive the upgrade)
@@ -30,6 +30,9 @@ WHAT CHANGED IN THIS RELEASE
      00:00-01:00 window no longer requests a wallpaper URL that answers 404; it uses the same
      built-in dark background as Midnight and only the black/copper palette changes. The window
      itself, its lock and its preview button are unchanged.
+   - The bat-signal flash is now a 500 ms blink (it was a 2.2 second overlay) and it plays the
+     short synthesized bat-signal stinger at the same time, so the visual and the sound are
+     wired together.
    - The theme mute shortcut is now rebindable. Ctrl+Shift+M also toggles Discord's own mute, so
      the theme's binding is the persisted preference audioMuteShortcut: it defaults to
      Ctrl+Shift+M, can be changed in the settings UI, is repaired if invalid, and is added to the
@@ -49,8 +52,9 @@ WHAT CHANGED IN THIS RELEASE
    - Alfred notices announce the opening and the closing of a window.
 
 2. Transition effects
-   - Bat-signal flash: the hosted 16:9 bat-signal SVG as a screen-blended overlay, about
-     2.2 seconds, using the Web Animations API.
+   - Bat-signal flash: the hosted 16:9 bat-signal SVG as a screen-blended overlay, a 500 ms
+     blink scaling 0.92 -> 1.06, using the Web Animations API, accompanied by the short
+     synthesized bat-signal stinger.
    - Cape sweep: a short gradient sweep across the window, about 650 ms.
    - Both honour performance mode and prefers-reduced-motion, and both are removed on teardown.
 

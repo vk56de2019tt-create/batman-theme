@@ -3500,15 +3500,16 @@ code.inline, .hljs, pre code {
     node.style.mixBlendMode = 'screen';
     node.style.opacity = '0';
     document.body.appendChild(node);
-    registerTransientNode(node, 2300);
+    registerTransientNode(node, 600);
     try {
       node.animate([
         { opacity: 0, transform: 'scale(0.92)' },
         { opacity: 0.95, transform: 'scale(1)', offset: 0.22 },
         { opacity: 0.85, transform: 'scale(1.02)', offset: 0.55 },
         { opacity: 0, transform: 'scale(1.06)' }
-      ], { duration: 2200, easing: 'ease-out' });
+      ], { duration: 500, easing: 'ease-out' });
     } catch (_) { node.style.opacity = '0.75'; }
+    playThemeSound('batsignal');
   }
   function runCapeSweep() {
     if (!transientEffectsAllowed() || !document.body) return;
