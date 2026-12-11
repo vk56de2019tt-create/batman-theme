@@ -3199,7 +3199,7 @@ code.inline, .hljs, pre code {
     manualProfileId: 'builtin:porcelain-gold', lightProfileId: 'builtin:porcelain-gold',
     darkProfileId: 'builtin:midnight', systemPreference: 'unavailable',
     schedule: { lightAt: '07:00', darkAt: '19:00' }, nextTransition: null,
-    lockedWindow: '', listenerActive: false, timerActive: false, lastError: ''
+    lockedWindow: '', lockedWindowRange: '', listenerActive: false, timerActive: false, lastError: ''
   };
   let appearanceResolvedProfile = null;
   let appearanceMediaQuery = null;
@@ -3218,27 +3218,51 @@ code.inline, .hljs, pre code {
   ];
   function findActiveLockedWindow(date) {
     const now = date || new Date();
-    const minute = now.getHours() * 60 + now.getMinutes();
     for (let i = 0; i < LOCKED_MODE_WINDOWS.length; i++) {
-      const w = LOCKED_MODE_WINDOWS[i];
-      const start = parseScheduleTime(w.start);
-      const end = parseScheduleTime(w.end);
-      if (!start || !end) continue;
-      if (minute >= start.minutesOfDay && minute < end.minutesOfDay) return { window: w, end: end };
+      const bounds = lockedWindowBounds(now, LOCKED_MODE_WINDOWS[i]);
+      if (!bounds) continue;
+      if (now.getTime() >= bounds.start.getTime() && now.getTime() < bounds.end.getTime()) {
+        return { window: LOCKED_MODE_WINDOWS[i], start: bounds.start, end: bounds.end, shifted: bounds.shifted };
+      }
     }
     return null;
+  }
+  // Local wall-clock boundaries of a locked window.
+  // A daylight-saving change can skip the local hour a window starts in: asking for
+  // 02:00 on a spring-forward day yields 03:00, because 02:00 does not exist that day.
+  // The policy for this theme is "shift it to the next valid hour", so the whole window
+  // moves to the first valid local hour and keeps its length instead of collapsing.
+  function lockedWindowBounds(referenceDate, windowSpec) {
+    const startTime = parseScheduleTime(windowSpec.start);
+    const endTime = parseScheduleTime(windowSpec.end);
+    if (!startTime || !endTime) return null;
+    const day = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate(), 12, 0, 0, 0);
+    const startInstant = new Date(day.getFullYear(), day.getMonth(), day.getDate(), startTime.hours, startTime.minutes, 0, 0);
+    const endInstant = new Date(day.getFullYear(), day.getMonth(), day.getDate(), endTime.hours, endTime.minutes, 0, 0);
+    const shiftMinutes = (startInstant.getHours() * 60 + startInstant.getMinutes()) - startTime.minutesOfDay;
+    let start = startInstant;
+    let end = endInstant;
+    if (shiftMinutes > 0) end = new Date(endInstant.getTime() + shiftMinutes * 60000);
+    if (end.getTime() <= start.getTime()) {
+      // Defensive: never hand back an empty or inverted window.
+      const nominalLength = ((endTime.minutesOfDay - startTime.minutesOfDay) + 1440) % 1440;
+      end = new Date(start.getTime() + Math.max(60000, nominalLength * 60000));
+    }
+    return { start: start, end: end, shifted: shiftMinutes > 0 };
   }
   function nextLockedWindowBoundary(date) {
     const now = date || new Date();
     let best = null;
-    LOCKED_MODE_WINDOWS.forEach(function (w) {
-      [w.start, w.end].forEach(function (time) {
-        const parsed = parseScheduleTime(time);
-        if (!parsed) return;
-        const when = localTimeOnOrAfter(now, parsed, true);
-        if (when && (!best || when.getTime() < best.getTime())) best = when;
+    for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
+      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, 12, 0, 0, 0);
+      LOCKED_MODE_WINDOWS.forEach(function (w) {
+        const bounds = lockedWindowBounds(day, w);
+        if (!bounds) return;
+        [bounds.start, bounds.end].forEach(function (when) {
+          if (when.getTime() > now.getTime() && (!best || when.getTime() < best.getTime())) best = when;
+        });
       });
-    });
+    }
     return best;
   }
 
@@ -3339,7 +3363,11 @@ code.inline, .hljs, pre code {
     }, delay);
     appearanceState.timerActive = true;
   }
-  function describeAppearanceResolution() {
+  function describeAppearanceResolution(referenceDate) {
+    // One clock reading for the whole resolution: the active window, the next
+    // transition and the scheduled mode must never disagree because the minute
+    // rolled over between two separate clock reads.
+    const now = referenceDate || new Date();
     const preferences = appConfig.preferences;
     const selectedMode = preferences.appearanceMode || 'manual';
     appearanceState.selectedMode = selectedMode;
@@ -3368,7 +3396,7 @@ code.inline, .hljs, pre code {
       detachAppearanceMediaListener();
       appearanceState.systemPreference = 'not used';
       if (selectedMode === 'scheduled') {
-        const schedule = resolveScheduledAppearance(new Date(), preferences.schedule);
+        const schedule = resolveScheduledAppearance(now, preferences.schedule);
         if (schedule) {
           resolved = resolveProfileForAppearanceMode(schedule.mode);
           appearanceState.nextTransition = schedule.nextTransition;
@@ -3387,20 +3415,23 @@ code.inline, .hljs, pre code {
     }
     if (resolved.warning) appearanceState.lastError = resolved.warning;
     appearanceState.effectiveMode = resolved.profile.mode;
-    const activeLocked = findActiveLockedWindow(new Date());
+    const activeLocked = findActiveLockedWindow(now);
     appearanceState.lockedWindow = activeLocked ? activeLocked.window.id : '';
+    appearanceState.lockedWindowRange = '';
     if (activeLocked) {
       const lockedProfile = getProfile(activeLocked.window.profileId) || BUILTIN_PROFILES[activeLocked.window.profileId];
       if (lockedProfile) {
         resolved = { profile: profileForAppearanceMode(lockedProfile, 'dark') || lockedProfile, warning: '' };
         appearanceState.lastError = '';
         appearanceState.effectiveMode = resolved.profile.mode;
-        const endLabel = String(activeLocked.end.hours).padStart(2, '0') + ':' + String(activeLocked.end.minutes).padStart(2, '0');
+        const endLabel = String(activeLocked.end.getHours()).padStart(2, '0') + ':' + String(activeLocked.end.getMinutes()).padStart(2, '0');
+        const startLabel = String(activeLocked.start.getHours()).padStart(2, '0') + ':' + String(activeLocked.start.getMinutes()).padStart(2, '0');
+        appearanceState.lockedWindowRange = startLabel + '-' + endLabel;
         appearanceState.reason = 'Time-locked: ' + activeLocked.window.label + ' (until ' + endLabel + ')';
-        appearanceState.nextTransition = localTimeOnOrAfter(new Date(), activeLocked.end, true);
+        appearanceState.nextTransition = new Date(activeLocked.end.getTime());
       }
     }
-    const nextLockedBoundary = nextLockedWindowBoundary(new Date());
+    const nextLockedBoundary = nextLockedWindowBoundary(now);
     if (nextLockedBoundary && (!appearanceState.nextTransition || nextLockedBoundary.getTime() < appearanceState.nextTransition.getTime())) {
       appearanceState.nextTransition = nextLockedBoundary;
     }
@@ -3408,7 +3439,8 @@ code.inline, .hljs, pre code {
   }
   function syncAppearanceController(options) {
     const opts = options || {};
-    const globalProfile = describeAppearanceResolution();
+    const now = new Date();
+    const globalProfile = describeAppearanceResolution(now);
     appearanceResolvedProfile = globalProfile;
     appearanceResolvedProfileId = globalProfile.id;
     const profile = appearanceState.lockedWindow ? globalProfile : resolveContextProfile(globalProfile, getCurrentContext());
@@ -4739,7 +4771,7 @@ code.inline, .hljs, pre code {
       const activeWindow = appearanceState.lockedWindow
         ? LOCKED_MODE_WINDOWS.filter(function (w) { return w.id === appearanceState.lockedWindow; })[0]
         : null;
-      if (activeWindow) lockedStatus.textContent = 'Active now: ' + activeWindow.label + ' (' + activeWindow.start + '-' + activeWindow.end + ').';
+      if (activeWindow) lockedStatus.textContent = 'Active now: ' + activeWindow.label + ' (' + (appearanceState.lockedWindowRange || (activeWindow.start + '-' + activeWindow.end)) + ').';
       else if (appearanceState.nextTransition) lockedStatus.textContent = 'Next automatic window change: ' + appearanceState.nextTransition.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + '.';
       else lockedStatus.textContent = 'No automatic window is pending.';
     }

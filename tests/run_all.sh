@@ -41,6 +41,7 @@ run scenario_matrix       python3 tests/run_matrix.py
 run lifecycle_tests       python3 tests/lifecycle_tests.py
 run audio_lifecycle       python3 tests/audio_lifecycle_tests.py
 run effects               python3 tests/effects_tests.py
+run dst                   python3 tests/dst_tests.py
 run shortcut_config       python3 tests/shortcut_config_tests.py
 run cancellation_tests    python3 tests/cancellation_tests.py
 run profile_cancel_tests  python3 tests/profile_cancel_tests.py

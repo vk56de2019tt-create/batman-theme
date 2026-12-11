@@ -2,8 +2,8 @@ Batman Theme - release notes and verification
 =============================================
 Version      : 4.2.1-beta.17.batman.4
 Plugin file  : dat-theme-batman.plugin.js (LF line endings)
-SHA-256      : 8f58e85c0c0545dfc7cc9e99d20dd8fad7a474444e880366696b48e00f15c155
-Size         : 380,152 bytes
+SHA-256      : 1c8e9a234e64f5fe836b07b7dbbe3412c8d7e9837a1bd66b80024ad816cea99d
+Size         : 382,492 bytes
 Install to   : %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
 Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name unchanged on purpose,
                so existing settings survive the upgrade)
@@ -33,6 +33,12 @@ WHAT CHANGED IN THIS RELEASE
    - The bat-signal flash is now a 500 ms blink (it was a 2.2 second overlay) and it plays the
      short synthesized bat-signal stinger at the same time, so the visual and the sound are
      wired together.
+   - Daylight-saving correctness: when a clock change skips the local hour a locked window
+     starts in, the window now runs at the first valid local hour and keeps its length (for
+     example 03:00-04:00 instead of a window that would have collapsed to zero minutes).
+     The settings dialog reports the effective times. The appearance controller also reads the
+     clock once per resolution, so the active window and the announced next transition can no
+     longer disagree when the minute rolls over.
    - The theme mute shortcut is now rebindable. Ctrl+Shift+M also toggles Discord's own mute, so
      the theme's binding is the persisted preference audioMuteShortcut: it defaults to
      Ctrl+Shift+M, can be changed in the settings UI, is repaired if invalid, and is added to the

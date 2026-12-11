@@ -17,6 +17,8 @@ FEATURES
   Both are hard-locked: while a window is active it overrides manual, system and scheduled
   appearance as well as any per-server or per-DM assignment, and it releases automatically.
   The windows cannot be edited, disabled, picked manually or pinned to a channel.
+  If a daylight-saving change skips the hour a window starts in, the window runs at the first
+  valid local hour instead (for example 03:00-04:00) and keeps its full length.
 * Bat-signal flash and cape-sweep transition effects when a window opens
   (reduced-motion and performance-mode aware, cleaned up on teardown).
 * Short synthesized theme sounds (joker, catwoman, bat-signal, Alfred) with a volume slider,
