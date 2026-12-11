@@ -1,4 +1,4 @@
-# GENERATED 2026-12-11T04:35:06Z
+# GENERATED 2026-12-11T11:12:36Z
 $ python3 tests/perf_budget.py
 
 BATMAN THEME PART B — PERFORMANCE BUDGET
@@ -9,8 +9,8 @@ budgets  : init +250 ms; first paint +500 ms; idle heap +2097152 bytes (2.000 Mi
 
 
 [batman.3] 375682 bytes sha256=f9d6ff28528f8498f09c08a756820cf9c1e5e669ac1b067da0913782c335e936 version=4.2.1-beta.17.batman.3
-  JS factory/construct/start: 5.400 / 0.000 / 9.000 ms; total 14.400 ms
-  hosted wallpaper first paint: 54.600 ms
+  JS factory/construct/start: 5.700 / 0.000 / 10.100 ms; total 15.800 ms
+  hosted wallpaper first paint: 57.600 ms
   idle one-shot/repeating/rAF: start=1/0/0; end=1/0/0; new rAF=0
   heap delta after idle: +0 bytes (0.000 MiB)
   effects: {'nodes': 2, 'fullScreenLayers': 2, 'animatedProperties': ['transform', 'opacity']}
@@ -18,8 +18,8 @@ budgets  : init +250 ms; first paint +500 ms; idle heap +2097152 bytes (2.000 Mi
   after stop: timers=2 intervals=0 rAF=0
 
 [candidate] 405239 bytes sha256=fccf0f99825f79a0260692e6dd3840b9a5b9ef1a839417f009e2696d4387f0a5 version=4.2.1-beta.17.batman.4
-  JS factory/construct/start: 5.400 / 0.000 / 9.400 ms; total 14.800 ms
-  hosted wallpaper first paint: 63.900 ms
+  JS factory/construct/start: 5.700 / 0.000 / 9.700 ms; total 15.400 ms
+  hosted wallpaper first paint: 53.100 ms
   idle one-shot/repeating/rAF: start=1/0/0; end=1/0/0; new rAF=0
   heap delta after idle: +0 bytes (0.000 MiB)
   effects: {'nodes': 2, 'fullScreenLayers': 2, 'animatedProperties': ['transform', 'opacity']}
@@ -30,7 +30,7 @@ PASS candidate identifies as batman.4  [4.2.1-beta.17.batman.4]
 PASS baseline and candidate both loaded without harness errors  [(None, None)]
 PASS candidate has no setInterval/polling primitive
 PASS candidate has no active interval and no interval callback
-PASS candidate has no persistent timer loop in steady idle state  [([{'delay': 43200003}], [{'delay': 43200003}], 0)]
+PASS candidate has no persistent timer loop in steady idle state  [([{'delay': 43200002}], [{'delay': 43200002}], 0)]
 PASS candidate schedules no rAF continuously and leaves none outstanding  [(0, 0, 0)]
 PASS candidate wallpaper is fetched and decoded exactly once  [(1, 1, 1)]
 PASS candidate decode is deferred until the image has loaded  [(0, 1)]
@@ -39,8 +39,8 @@ PASS candidate AudioContext is lazy and unlocks on the first gesture  [(0, 1)]
 PASS candidate adds at most one full-screen effect layer versus batman.3  [(2, 2)]
 PASS candidate effects animate only transform/opacity  [['transform', 'opacity']]
 PASS candidate teardown leaves no pending timer, interval, or rAF  [([], [], 0)]
-PASS candidate JS parse+init does not regress beyond budget  [(14.399999998509884, 14.799999997019768)]
-PASS candidate hosted-wallpaper first paint does not regress beyond budget  [(54.600000001490116, 63.899999998509884)]
+PASS candidate JS parse+init does not regress beyond budget  [(15.799999997019768, 15.400000005960464)]
+PASS candidate hosted-wallpaper first paint does not regress beyond budget  [(57.6000000089407, 53.099999994039536)]
 PASS candidate idle heap delta stays within baseline plus small constant  [(0, 0)]
 PASS baseline and candidate have no unexpected page errors  [([], [])]
 

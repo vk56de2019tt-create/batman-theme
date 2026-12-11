@@ -153,6 +153,7 @@ Live production renderer profile PASS (60 s idle, non-buffered interval observer
                                   16.90 ms p95 frame time, 1.735 s renderer CPU)
 tests/release_hygiene_tests.py   PASS (all checks)
 tests/lifecycle_tests.py         PASS 17/17
+tests/locked_window_boundary_tests.py PASS 21/21 (real Chromium; timer-driven Catwoman/Joker opening and closing boundaries)
 tests/cancellation_tests.py      PASS 47/47
 tests/profile_cancel_tests.py    PASS 63/63
 tests/run_matrix.py              PASS 28/28
@@ -171,7 +172,8 @@ NOT VERIFIED
   02:00-03:00 Joker window was independently verified in the real renderer after that boundary,
   including its effective profile, palette, hosted artwork bytes and end timer, but the 02:00
   opening transition itself was not captured by a live boundary observer. The 02:00 opening remains
-  covered by the automated window-resolution/scheduling tests.
+  covered by the automated window-resolution/scheduling tests and the timer-driven real-Chromium
+  boundary suite.
 * The production renderer profile measures one 60-second idle interval in one real stable
   Discord renderer. It is not a guarantee of frame rate or memory use on every Discord build,
   operating system, display or future session.

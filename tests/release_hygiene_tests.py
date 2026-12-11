@@ -94,7 +94,7 @@ check('Every suite named in the release notes exists and is wired into tests/run
 # them. Keeping stale copies in the repository is what made the release notes
 # claim results that the current source does not produce.
 loose = [f for f in os.listdir('tests') if f.endswith('_results.json')]
-tracked = subprocess.run(['git', 'ls-files', 'tests'], capture_output=True, text=True).stdout.split()
+tracked = subprocess.run(['git', 'ls-files', 'tests'], capture_output=True, text=True, encoding='utf-8').stdout.split()
 tracked_loose = [f for f in tracked if f.endswith('_results.json')]
 check('No stale loose tests/*_results.json artifacts are tracked in git',
       not tracked_loose, 'tracked: %s' % (', '.join(tracked_loose) or '-'))

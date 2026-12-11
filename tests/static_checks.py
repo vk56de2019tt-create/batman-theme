@@ -8,9 +8,9 @@ prev = git_bytes('batman-2:src/dat-theme-batman.js')   # previous release (tag b
 res = []
 def check(n, c, d=''): res.append((n, bool(c))); print(('PASS ' if c else 'FAIL ') + n + (('  [%s]' % (d,)) if d else ''))
 check('JS syntax valid (node --check)', subprocess.run(['node', '--check', 'src/dat-theme-batman.js']).returncode == 0)
-check('Externalized intermediate hash matches baseline/SHA256SUMS and the owner-supplied value', hashlib.sha256(RB).hexdigest() == 'e7fde5613e9cf3d2056ddb1f48517eec8853d759f7e8cf5d3f9330e3a085a55c' and 'e7fde5613e9cf3d2056ddb1f48517eec8853d759f7e8cf5d3f9330e3a085a55c  externalized-intermediate' in open('baseline/SHA256SUMS').read())
-check('Intermediate byte-identical to the originally imported blob (history not rewritten)', subprocess.run(['git', 'hash-object', BP], capture_output=True, text=True).stdout.strip() == subprocess.run(['git', 'rev-parse', 'afc6dde:baseline/dat-theme-4.2.1-beta.17.js'], capture_output=True, text=True).stdout.strip())
-prov = open('baseline/PROVENANCE.md').read()
+check('Externalized intermediate hash matches baseline/SHA256SUMS and the owner-supplied value', hashlib.sha256(RB).hexdigest() == 'e7fde5613e9cf3d2056ddb1f48517eec8853d759f7e8cf5d3f9330e3a085a55c' and 'e7fde5613e9cf3d2056ddb1f48517eec8853d759f7e8cf5d3f9330e3a085a55c  externalized-intermediate' in open('baseline/SHA256SUMS', encoding='utf-8').read())
+check('Intermediate byte-identical to the originally imported blob (history not rewritten)', subprocess.run(['git', 'hash-object', BP], capture_output=True, text=True, encoding='utf-8').stdout.strip() == subprocess.run(['git', 'rev-parse', 'afc6dde:baseline/dat-theme-4.2.1-beta.17.js'], capture_output=True, text=True, encoding='utf-8').stdout.strip())
+prov = open('baseline/PROVENANCE.md', encoding='utf-8').read()
 check('PROVENANCE names both files, sizes and hashes; says original is absent/unverified', all(x in prov for x in ('1,028,440', '5283b2ea7386608e7ab50b1e39434a42fcb6232e5d46ed4d19f81cac3bcf29f2', '340,786', 'e7fde5613e9c')) and 'NOT preserved' in prov)
 check('No image data URIs other than the 2 original SVG fallbacks', len(re.findall(r"data:image/(?!svg\+xml)", S)) == 0 and S.count("'data:image/svg+xml,'") == 2)
 check('No long base64 payloads (>=200 chars)', not re.search(r"[A-Za-z0-9+/=]{200,}", S))
@@ -132,8 +132,8 @@ if prev is not None:
         check('Unchanged vs batman-2: ' + name, same)
     d = [l for l in __import__('difflib').unified_diff(T.split('\n'), S.split('\n'), lineterm='', n=0) if l[:1] in '+-' and l[:3] not in ('+++', '---')]
     check('Total source change vs batman-2 stays small (surgical)', len(d) <= 80, '%d changed lines' % len(d))
-plan = open('docs/batmanplan.txt').read(); plan0 = git_bytes('afc6dde:docs/batmanplan.txt')
-check('docs/batmanplan.txt: original plan text preserved verbatim as a prefix; status note appended', plan0 is not None and plan.startswith(plan0.decode('utf-8')) and 'STATUS NOTE' in plan[len(plan0.decode('utf-8')):] and 'original-baseline preservation criterion remains UNMET' in plan)
+plan = open('docs/batmanplan.txt', 'rb').read(); plan0 = git_bytes('afc6dde:docs/batmanplan.txt')
+check('docs/batmanplan.txt: original plan text preserved verbatim as a prefix; status note appended', plan0 is not None and plan.startswith(plan0) and 'STATUS NOTE' in plan[len(plan0):].decode('utf-8') and 'original-baseline preservation criterion remains UNMET' in plan.decode('utf-8'))
 check('PROVENANCE: reference is hash-verified by project convention, not claimed inherently read-only; chmod 444 explained', 'by project convention' in prov and 'chmod 444' in prov and 'does not store a normal read-only' in prov and '**Yes**, read-only' not in prov)
 
 # ---- Batman feature release: locked windows, transition effects, sounds, Alfred notices ----

@@ -97,5 +97,6 @@ rb = run(BASE, {'seed': seed_from(mk('builtin:porcelain-gold'))})
 rd = run(B, {'seed': seed_from(mk('builtin:porcelain-gold'))})
 check('B2 light preset: derived build requests the SAME wallpaper URL as the baseline', rb['urls'] == rd['urls'] == [LEGACY_URL] and rb['token'] == rd['token'], (rb['urls'], rd['urls']))
 print('\n%d/%d passed' % (sum(1 for x in results if x[1]), len(results)))
-json.dump(results, open('tests/matrix_results.json', 'w'), indent=1)
+with open('tests/matrix_results.json', 'w', encoding='utf-8') as output:
+    json.dump(results, output, indent=1)
 sys.exit(0 if all(x[1] for x in results) else 1)

@@ -8,6 +8,7 @@ lifecycle_tests                    exit=0   $ python3 tests/lifecycle_tests.py
 audio_lifecycle                    exit=0   $ python3 tests/audio_lifecycle_tests.py
 effects                            exit=0   $ python3 tests/effects_tests.py
 dst                                exit=0   $ python3 tests/dst_tests.py
+locked_boundaries                  exit=0   $ python3 tests/locked_window_boundary_tests.py
 alfred                             exit=0   $ python3 tests/alfred_tests.py
 contrast                           exit=0   $ python3 tests/contrast_tests.py
 shortcut_config                    exit=0   $ python3 tests/shortcut_config_tests.py

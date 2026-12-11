@@ -179,6 +179,7 @@ def main() -> int:
             ["git", "ls-files", "--error-unmatch", path],
             capture_output=True,
             text=True,
+            encoding="utf-8",
         ).returncode == 0
         check(f"{path} is tracked by git", tracked)
         data = validate_local(path, spec)

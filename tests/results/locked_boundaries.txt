@@ -1,0 +1,27 @@
+# GENERATED 2026-12-11T11:12:36Z
+$ python3 tests/locked_window_boundary_tests.py
+
+PASS Joker is not active immediately before 02:00
+PASS Joker activates at 02:00
+PASS Joker reason is exact at 02:00
+PASS Joker profile is exact at 02:00
+PASS Joker palette is exact at 02:00
+PASS Joker window ends at 03:00
+PASS Catwoman activates at 00:00
+PASS Catwoman reason is exact at 00:00
+PASS Catwoman profile is exact at 00:00
+PASS Catwoman window ends at 01:00
+PASS gold outline survives every locked boundary state
+PASS one-shot timer is armed at every boundary state
+PASS managed theme styles exist at every sampled boundary state
+PASS live timer activates Joker without an observer action
+PASS live Joker transition uses the exact palette and reason
+PASS live timer restores Batman when Joker ends
+PASS live timer activates Catwoman without an observer action
+PASS live Catwoman transition uses the exact palette and reason
+PASS live boundary transitions produce no runtime errors
+PASS live boundary transitions retain the gold outline
+PASS live boundary transitions retain all managed styles
+
+21/21 passed
+exit code: 0

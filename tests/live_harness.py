@@ -34,7 +34,7 @@ CLOCK = """(()=>{
 const RealDate = Date;
 const spec = window.__clockSpec;
 if (!spec) return;
-const target = new RealDate(spec[0], spec[1] - 1, spec[2], spec[3], spec[4], 0, 0).getTime();
+const target = new RealDate(spec[0], spec[1] - 1, spec[2], spec[3], spec[4], spec[5] || 0, 0).getTime();
 const offset = target - RealDate.now();
 function FakeDate(){
   if (!(this instanceof FakeDate)) return new RealDate(RealDate.now() + offset).toString();
@@ -49,8 +49,9 @@ FakeDate.UTC = RealDate.UTC;
 window.Date = FakeDate;
 })()"""
 # Default pinned local time: noon on a fixed date, so no time-locked window is
-# active unless a test explicitly asks for one.
-DEFAULT_CLOCK = [2026, 6, 15, 12, 0]
+# active unless a test explicitly asks for one. A sixth clock-spec item is an
+# optional seconds value (0 by default).
+DEFAULT_CLOCK = [2026, 6, 15, 12, 0, 0]
 DEFAULT_TIMEZONE = 'America/Chicago'
 MOCK = """(()=>{
 window.__bd = window.__bdSeed || {};

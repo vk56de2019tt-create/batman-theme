@@ -131,5 +131,6 @@ with sync_playwright() as p:
     finally: s.close()
 
 print('\n%d/%d passed' % (sum(c for _, c in results), len(results)))
-json.dump(results, open('tests/lifecycle_results.json', 'w'), indent=1)
+with open('tests/lifecycle_results.json', 'w', encoding='utf-8') as output:
+    json.dump(results, output, indent=1)
 sys.exit(0 if all(c for _, c in results) else 1)

@@ -1,7 +1,7 @@
 import sys, json; sys.path.insert(0,'tests')
 import live_harness as H, re
 from playwright.sync_api import sync_playwright
-code = open('src/dat-theme-batman.js').read()
+code = open('src/dat-theme-batman.js', encoding='utf-8').read()
 with sync_playwright() as p:
     br = p.chromium.launch(); ctx = br.new_context(viewport={'width':1440,'height':900}); page = ctx.new_page()
     def handler(route):

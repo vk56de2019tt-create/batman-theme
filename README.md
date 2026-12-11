@@ -61,6 +61,7 @@ VERIFICATION
 tests/static_checks.py        static contract checks (run from an LF checkout, PYTHONUTF8=1)
 tests/asset_tests.py          local artwork checks; --live checks all five runtime image URLs
 tests/lifecycle_tests.py      disable/re-enable wallpaper race, in real Chromium
+tests/locked_window_boundary_tests.py timer-driven Catwoman/Joker boundary checks in real Chromium
 tests/cancellation_tests.py   request/decode cancellation and timer release
 tests/profile_cancel_tests.py profile switches, pagehide and teardown
 tests/run_matrix.py           wallpaper source matrix and offline fallback
@@ -68,7 +69,7 @@ tests/viewport_check.py       wallpaper sizing and settings contrast at several 
 tests/perf_budget.py          cold-Chromium batman.3 vs current startup, paint, idle and heap gate
 
 The latest integrated run from tests/run_all.sh is in tests/results/ (see SUMMARY.txt,
-PERF_BUDGET.txt and LIVE_ASSET_CHECK.txt). The older Windows verification is in
+PERF_BUDGET.txt and the LIVE_*.txt evidence files). The older Windows verification is in
 tests/results/local-run-2026-12-08/.
 
 HOSTED ARTWORK
