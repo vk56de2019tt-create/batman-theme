@@ -1,0 +1,22 @@
+# GENERATED 2026-12-11T01:18:30Z
+$ python3 tests/alfred_tests.py
+
+PASS A6 the notice card is marked as a status region  [[{'role': 'status', 'severity': 'warning', 'badge': 'Warning', 'text': 'A warning, sir.', 'background': 'rgba(var(--dt-elevated-rgb, 12,14,18), 0.94)', 'border': '1px solid rgba(201, 164, 0, 0.65)', 'stroke': '0.2px rgb(201, 164, 0)', 'portrait': 'none'}, {'role': 'status', 'severity': 'error', 'badge': 'Alert', 'text': 'Something failed.', 'background': 'rgba(var(--dt-elevated-rgb, 12,14,18), 0.94)', 'border': '1px solid rgba(201, 164, 0, 0.65)', 'stroke': '0.2px rgb(201, 164, 0)', 'portrait': 'none'}, {'role': 'status', 'severity': 'info', 'badge': 'Notice', 'text': 'Plain notice.', 'background': 'rgba(var(--dt-elevated-rgb, 12,14,18), 0.94)', 'border': '1px solid rgba(201, 164, 0, 0.65)', 'stroke': '0.2px rgb(201, 164, 0)', 'portrait': 'none'}]]
+PASS A6 a warning notice is marked as a warning  [['warning', 'error', 'info']]
+PASS A6 an error notice is marked as an error  [['warning', 'error', 'info']]
+PASS A6 an unknown type falls back to info  [['warning', 'error', 'info']]
+PASS A6 the card names the severity in plain language  [['Warning', 'Alert', 'Notice']]
+PASS A6 the card follows the active profile colors  [['rgba(var(--dt-elevated-rgb, 12,14,18), 0.94)', 'rgba(var(--dt-elevated-rgb, 12,14,18), 0.94)', 'rgba(var(--dt-elevated-rgb, 12,14,18), 0.94)']]
+PASS A6 the fixed gold outline is unchanged  [['1px solid rgba(201, 164, 0, 0.65)', '1px solid rgba(201, 164, 0, 0.65)', '1px solid rgba(201, 164, 0, 0.65)']]
+PASS A6 the gold text stroke is unchanged  [['0.2px rgb(201, 164, 0)', '0.2px rgb(201, 164, 0)', '0.2px rgb(201, 164, 0)']]
+PASS A6 the portrait hides itself when it cannot be loaded  [['none', 'none', 'none']]
+PASS A6 a very long message is clipped  [400]
+PASS A6 the clipped message ends with an ellipsis  [['ailed.', 'otice.', 'xxxxx…']]
+PASS A6 at most three notices are on screen  [3]
+PASS A6 a lifetime below the minimum is clamped, so the card is still there  [3]
+PASS A6 the dismiss timer exists while the notice is up  [2]
+PASS A6 disabling the theme cancels the notice timer
+PASS A6 disabling the theme removes the notice cards
+
+16/16 passed
+exit code: 0

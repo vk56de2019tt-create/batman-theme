@@ -1,0 +1,15 @@
+# GENERATED 2026-12-11T01:18:30Z
+$ python3 tests/dst_tests.py
+
+PASS A7 on a normal day the Joker window is active at 02:30  [Active now: Joker (02:00-03:00).]
+PASS A7 on a normal day the Joker window reports 02:00-03:00  [Active now: Joker (02:00-03:00).]
+PASS A7 on a normal day no window is active at 03:30  [Next automatic window change: Tue 12:00 AM.]
+PASS A7 on a normal day the Catwoman window is active at 00:30  [Active now: Catwoman (00:00-01:00).]
+PASS A7 on the spring-forward day the Joker window runs at the first valid hour  [Active now: Joker (03:00-04:00).]
+PASS A7 on the spring-forward day the Joker window is shifted to 03:00-04:00  [Active now: Joker (03:00-04:00).]
+PASS A7 on the spring-forward day the window is over by 04:30  [Next automatic window change: Mon 12:00 AM.]
+PASS A7 the Catwoman window is unaffected by the spring-forward shift  [Active now: Catwoman (00:00-01:00).]
+PASS A7 the appearance resolver reads the clock exactly once  [1]
+
+9/9 passed
+exit code: 0

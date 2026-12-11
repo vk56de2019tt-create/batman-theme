@@ -2,8 +2,8 @@ Batman Theme - release notes and verification
 =============================================
 Version      : 4.2.1-beta.17.batman.4
 Plugin file  : dat-theme-batman.plugin.js (LF line endings)
-SHA-256      : 4025d7695bf5c8a029c0219f848914db3b0e8cfb2ba90c2c7e93c8b923fb9037
-Size         : 390,557 bytes
+SHA-256      : 815f7e7bee140a9b8e308c98ee08cda2016cbcb10b51d3c33c9edaec02a80882
+Size         : 391,429 bytes
 Install to   : %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
 Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name unchanged on purpose,
                so existing settings survive the upgrade)
@@ -57,6 +57,13 @@ WHAT CHANGED IN THIS RELEASE
      the theme's binding is the persisted preference audioMuteShortcut: it defaults to
      Ctrl+Shift+M, can be changed in the settings UI, is repaired if invalid, and is added to the
      conflict warning list. Older configurations gain it automatically.
+   - Performance/lifecycle gate: a new cold-Chromium budget compares the pinned batman.3 baseline
+     with the current build for JavaScript parse+init time, hosted-wallpaper first paint, idle
+     timer/rAF activity and the JavaScript heap delta after 30 seconds. The first run exposed
+     two unowned cleanup handles: the transient effect removal timers and a queued repair
+     animation frame. They are now owned and cancelled during teardown, so stopping the theme
+     leaves no pending timer, interval or animation frame. The next locked-window boundary still
+     uses one legitimate one-shot timer; there is no polling or recurring timer loop.
 
 1. Automatic, hard-locked time windows
    - Catwoman runs automatically from 00:00 to 01:00 local time.
@@ -115,6 +122,7 @@ tests/cancellation_tests.py      PASS 47/47
 tests/profile_cancel_tests.py    PASS 63/63
 tests/run_matrix.py              PASS 28/28
 tests/viewport_check.py          PASS
+tests/perf_budget.py           PASS 18/18 (30 s idle per revision)
 
 Environment, commands and the raw output are in tests/results/.
 
@@ -123,6 +131,10 @@ NOT VERIFIED
 * No live Discord run across a real 00:00 or 02:00 boundary. The window resolution and the
   boundary scheduling are unit-tested and the timer is live in the running client, but no
   overnight observation was made.
+* No live Discord profiler run was made. The performance gate uses headless Chromium with a
+  mocked BetterDiscord API and synthetic image bytes, so its timings are cold-browser regression
+  evidence for the same pinned baseline and candidate, not a claim about production asset size
+  or a particular Discord client's frame rate.
 * The two new images are not published yet (Joker wallpaper, Alfred
   portrait). Their URLs point at the assets/ folder of this repository, so dropping the two
   files in there is enough - no plugin update. Until then those requests answer 404: the

@@ -1,0 +1,15 @@
+# GENERATED 2026-12-11T01:18:30Z
+$ python3 tests/shortcut_config_tests.py
+
+PASS A2 old config without the key migrates to the default Ctrl+Shift+M  [Ctrl+Shift+M]
+PASS A2 default Ctrl+Shift+M toggles the theme mute  [True]
+PASS A2 invalid stored mute shortcut is repaired to the default  [('Ctrl+Shift+M', True)]
+PASS A2 old default combo does nothing when rebound
+PASS A2 the configured combo toggles the mute  [True]
+PASS A2 settings shows the current mute shortcut (not a hard-coded label)  [Current mute shortcut: Control+Shift+M. This is rebindable; ]
+PASS A2 UI save persists the rebind  [Ctrl+Alt+Shift+Y]
+PASS A2 UI refuses a mute shortcut identical to the settings shortcut  [Ctrl+Alt+Shift+Y]
+PASS A2 UI refuses a mute shortcut identical to the palette shortcut  [Ctrl+Alt+Shift+Y]
+
+9/9 passed
+exit code: 0

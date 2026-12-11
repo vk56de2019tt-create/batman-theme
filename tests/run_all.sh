@@ -25,14 +25,15 @@ PY
 } > "$OUT/ENVIRONMENT.txt"
 : > "$OUT/SUMMARY.txt"
 FAILED=0
-run() {  # run <log-name> <command...>
+run() {  # run <log-name> <command...>; RUN_LOG_FILE may override the result filename
   local name=$1; shift
-  { echo "# GENERATED $STAMP"; echo "\$ $*"; echo; } > "$OUT/$name.txt"
-  "$@" >> "$OUT/$name.txt" 2>&1; local rc=$?
-  echo "exit code: $rc" >> "$OUT/$name.txt"
+  local log=${RUN_LOG_FILE:-${name}.txt}
+  { echo "# GENERATED $STAMP"; echo "\$ $*"; echo; } > "$OUT/$log"
+  "$@" >> "$OUT/$log" 2>&1; local rc=$?
+  echo "exit code: $rc" >> "$OUT/$log"
   printf '%-34s exit=%d   $ %s\n' "$name" "$rc" "$*" >> "$OUT/SUMMARY.txt"
   [ $rc -ne 0 ] && FAILED=1
-  tail -n 2 "$OUT/$name.txt" | head -n 1 | sed "s/^/[$name] /"
+  tail -n 2 "$OUT/$log" | head -n 1 | sed "s/^/[$name] /"
 }
 run node_check            node --check src/dat-theme-batman.js
 run static_checks         python3 tests/static_checks.py
@@ -48,5 +49,6 @@ run shortcut_config       python3 tests/shortcut_config_tests.py
 run cancellation_tests    python3 tests/cancellation_tests.py
 run profile_cancel_tests  python3 tests/profile_cancel_tests.py
 run viewport_check        python3 tests/viewport_check.py
+RUN_LOG_FILE=PERF_BUDGET.txt run perf_budget python3 tests/perf_budget.py
 rm -rf tests/__pycache__
 echo; cat "$OUT/SUMMARY.txt"; exit $FAILED

@@ -3594,18 +3594,24 @@ code.inline, .hljs, pre code {
    * ================================================================== */
   const REDUCED_MOTION_QUERY = (typeof window.matchMedia === 'function') ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   let transientEffectNodes = [];
+  const transientEffectTimers = [];
   function transientEffectsAllowed() {
     return enabled && !appConfig.preferences.performanceMode && !(REDUCED_MOTION_QUERY && REDUCED_MOTION_QUERY.matches);
   }
   function registerTransientNode(node, lifetimeMs) {
     transientEffectNodes.push(node);
-    window.setTimeout(function () {
+    const timer = window.setTimeout(function () {
+      const timerIndex = transientEffectTimers.indexOf(timer);
+      if (timerIndex !== -1) transientEffectTimers.splice(timerIndex, 1);
       const index = transientEffectNodes.indexOf(node);
       if (index !== -1) transientEffectNodes.splice(index, 1);
       try { node.remove(); } catch (_) {}
     }, Math.max(0, lifetimeMs) + 80);
+    transientEffectTimers.push(timer);
   }
   function clearTransientEffects() {
+    transientEffectTimers.forEach(function (timer) { try { window.clearTimeout(timer); } catch (_) {} });
+    transientEffectTimers.length = 0;
     transientEffectNodes.forEach(function (node) { try { node.remove(); } catch (_) {} });
     transientEffectNodes = [];
   }
@@ -5483,6 +5489,8 @@ code.inline, .hljs, pre code {
   appConfig.preferences.enabled = enabled;
   saveConfig();
   let repairQueued = false;
+  let repairFrame = 0;
+  let repairTimer = 0;
   let runtimeSurrendered = false;
   let runtimeClaimed = false;
   let runtimeInitialized = false;
@@ -5587,6 +5595,13 @@ code.inline, .hljs, pre code {
       else window.clearTimeout(themeApplyFrame);
       themeApplyFrame = 0;
     }
+    if (repairFrame) {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(repairFrame);
+      else window.clearTimeout(repairFrame);
+      repairFrame = 0;
+    }
+    if (repairTimer) { window.clearTimeout(repairTimer); repairTimer = 0; }
+    repairQueued = false;
     pendingThemeProfile = null;
     if (contrastRefreshTimer) window.clearTimeout(contrastRefreshTimer);
     contrastRefreshTimer = 0;
@@ -5938,8 +5953,17 @@ code.inline, .hljs, pre code {
       if (!isRuntimeOwner()) return;
       ensure();
     };
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
-    else window.setTimeout(run, 50);
+    if (typeof requestAnimationFrame === 'function') {
+      repairFrame = requestAnimationFrame(function () {
+        repairFrame = 0;
+        run();
+      });
+    } else {
+      repairTimer = window.setTimeout(function () {
+        repairTimer = 0;
+        run();
+      }, 50);
+    }
   }
 
   function onAccountViewRestore() {

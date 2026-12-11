@@ -1,0 +1,13 @@
+# GENERATED 2026-12-11T01:18:30Z
+$ python3 tests/contrast_tests.py
+
+PASS A8 the settings dialog renders a contrast matrix  [24]
+PASS A8 the matrix includes the selection background  [[{'foreground': 'Primary text', 'background': 'Canvas', 'ratio': 17.54, 'pass': 'true'}, {'foreground': 'Primary text', 'background': 'Panels', 'ratio': 16.71, 'pass': 'true'}]]
+PASS A8 the matrix includes subtle text  [[{'foreground': 'Primary text', 'background': 'Canvas', 'ratio': 17.54, 'pass': 'true'}, {'foreground': 'Primary text', 'background': 'Panels', 'ratio': 16.71, 'pass': 'true'}]]
+PASS A8 subtle text on the selection color is measured  [[{'foreground': 'Subtle text', 'background': 'Selection', 'ratio': 4.81, 'pass': 'true'}]]
+PASS A8 subtle text on the selection color clears 4.5:1  [4.81]
+PASS A8 no matrix cell fails
+PASS A8 every built-in preset passes every measured contrast pair
+
+7/7 passed
+exit code: 0

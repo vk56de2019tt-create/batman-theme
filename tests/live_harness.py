@@ -119,8 +119,9 @@ window.require = function(name){
 class Session:
     """One Chromium page with the plugin loaded. Used by run() and by the lifecycle tests."""
     def __init__(self, pw, src, seed=None, hold_decode=False, hold_load=False, fail=False, custom=True,
-                 clock=None, timezone=None):
-        self.code = open(src).read(); self.hits = {'batman': 0, 'legacy': 0, 'custom': 0}; self.urls = []; self.other = []; self.held = []
+                 clock=None, timezone=None, source_text=None):
+        self.code = source_text if source_text is not None else open(src, encoding='utf-8').read()
+        self.hits = {'batman': 0, 'legacy': 0, 'custom': 0}; self.urls = []; self.other = []; self.held = []
         self.mode = 'fail' if fail else 'ok'; self.hold_load = hold_load; self.errs = []
         self.clock = list(clock) if clock else list(DEFAULT_CLOCK)
         self.timezone = timezone or DEFAULT_TIMEZONE

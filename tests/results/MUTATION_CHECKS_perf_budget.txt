@@ -1,0 +1,57 @@
+MUTATION / FAIL-BEFORE EVIDENCE — Part B performance budget and cleanup ownership
+==============================================================================
+Suite: tests/perf_budget.py   (wired into tests/run_all.sh as `perf_budget`)
+
+BASELINE RESOLUTION
+-------------------
+The requested batman.3 baseline is pinned to the full commit:
+  be23d104c6e13be392f3c043cc3a613576ebb0c6
+That commit is main/origin/main and its source identifies itself as
+4.2.1-beta.17.batman.3. The parent of 57439ae (a0deaf5) is already batman.4,
+so it is not a batman.3 baseline. No tags are present in this clone.
+
+METHOD
+------
+The SAME new test file was run against byte-identical source snapshots:
+  (a) parent commit 25b4955 (git show 25b4955:src/dat-theme-batman.js) -> FAIL
+  (b) the fixed working-tree source                                  -> PASS
+Both runs used cold headless Chromium, the same synthetic image bytes,
+profile/preferences/clock/viewport, and a 30-second idle period per revision.
+
+---- (a) BEFORE the cleanup-ownership fix ----------------------------------------
+$ python3 tests/perf_budget.py --candidate <25b4955 source> --idle-seconds 30
+[candidate] after stop: timers=2 intervals=0 rAF=1
+FAIL candidate teardown leaves no pending timer, interval, or rAF
+     [([{'delay': 780}, {'delay': 680}], [], 1)]
+17/18 passed
+  -> The 680 ms and 780 ms cleanup timers belonged to the transient bat-signal
+     and cape nodes, but teardown removed the nodes without cancelling those
+     timers. A repair requestAnimationFrame queued in the same turn as stop()
+     was also not cancelled by the runtime.
+
+---- (b) AFTER the cleanup-ownership fix -----------------------------------------
+$ python3 tests/perf_budget.py --idle-seconds 30
+[candidate] after stop: timers=0 intervals=0 rAF=0
+PASS candidate teardown leaves no pending timer, interval, or rAF  [([], [], 0)]
+18/18 passed
+  -> Transient effect cleanup timers are now owned and cleared by
+     teardownBatmanEffects(). The queued repair frame/timer is now tracked and
+     cancelled by surrenderRuntime(). No setInterval, polling loop, continuous
+     rAF, eager wallpaper decode, eager Alfred portrait request, or eager
+     AudioContext was introduced.
+
+FULL-SUITE CONTRACT CORRECTION
+-------------------------------
+The first integrated run also exposed a stale static assertion: static_checks.py
+still required four presets to be byte-identical to beta.17 even though the
+batman.4 contrast audit had intentionally changed measured selection/textSubtle
+values in those presets. The check now restores only the documented adjusted
+fields and requires every other preset field to remain byte-identical.
+
+Before: 4 FAIL (Existing preset byte-identical to baseline: porcelain-gold,
+        midnight, minimal, clarity)
+After:  4 PASS (Existing preset differs from baseline only by measured contrast
+        fields: porcelain-gold, midnight, minimal, clarity)
+
+The complete generated run is tests/results/PERF_BUDGET.txt and the suite
+summary is tests/results/SUMMARY.txt.

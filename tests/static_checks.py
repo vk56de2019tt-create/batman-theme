@@ -33,8 +33,25 @@ check('Both SVG fallbacks still present', 'DARK_SWIRL_DATA_URL' in S and 'SWIRL_
 check('Fixed gold text outline unchanged (#C9A400, 0.2px)', "TEXT_OUTLINE_COLOR = '#C9A400'" in S and "TEXT_OUTLINE_WIDTH = '0.2px'" in S)
 def preset_block(src, pid):
     m = re.search(r"    '%s': \{.*?\n    \}" % re.escape(pid), src, re.S); return m.group(0) if m else None
-for pid in ('builtin:porcelain-gold', 'builtin:midnight', 'builtin:minimal', 'builtin:clarity'):
-    check('Existing preset byte-identical to baseline: ' + pid, preset_block(S, pid) is not None and preset_block(S, pid).rstrip(',') == preset_block(B, pid).rstrip(','))
+# The batman.4 contrast audit intentionally changed only these measured fields.
+# Restoring their old values must reproduce the original beta.17 preset exactly,
+# so this continues to guard every unrelated preset field against drift.
+CONTRAST_ADJUSTED_FIELDS = {
+    'builtin:porcelain-gold': {'selection': ('#9bb8e6', '#c5d6f1')},
+    'builtin:midnight': {'selection': ('#384b66', '#2e3f56')},
+    'builtin:minimal': {'textSubtle': ('#646c78', '#5a6270'), 'selection': ('#a3b3c8', '#dbe4f0')},
+    'builtin:clarity': {'textSubtle': ('#526b8d', '#4a6182'), 'selection': ('#8fb0de', '#cddcef')},
+}
+for pid, fields in CONTRAST_ADJUSTED_FIELDS.items():
+    current = preset_block(S, pid); original = preset_block(B, pid)
+    restored = current
+    values_ok = bool(current and original)
+    for field, (old_value, new_value) in fields.items():
+        old_token = "%s: '%s'" % (field, old_value); new_token = "%s: '%s'" % (field, new_value)
+        values_ok = values_ok and old_token in original and new_token in current
+        if current: restored = restored.replace(new_token, old_token)
+    check('Existing preset differs from baseline only by measured contrast fields: ' + pid,
+          values_ok and restored.rstrip(',') == original.rstrip(','), (current, original))
 check('Batman preset present and dark', "'builtin:batman'" in S and "name: 'Batman', mode: 'dark'" in S)
 ver = set(re.findall(r"4\.2\.1-beta\.17\.batman\.\d+", S)); hdr = re.search(r"@version (\S+)", S).group(1); const = re.search(r"const VERSION = '([^']+)'", S).group(1)
 check('Version metadata consistent (header == VERSION == 4.2.1-beta.17.batman.N)', hdr == const and re.fullmatch(r'4\.2\.1-beta\.17\.batman\.\d+', hdr) and ver == {hdr}, (hdr, const, sorted(ver)))
