@@ -3674,6 +3674,30 @@ code.inline, .hljs, pre code {
     const host = document.getElementById('dat-alfred-toasts');
     if (host) { try { host.remove(); } catch (_) {} }
   }
+  // Alfred notices are bounded so a chatty plugin can never flood the screen:
+  // the message is clipped, the lifetime is clamped and at most three cards are kept.
+  const ALFRED_MAX_CARDS = 3;
+  const ALFRED_MAX_MESSAGE = 400;
+  const ALFRED_MIN_LIFETIME = 3000;
+  const ALFRED_MAX_LIFETIME = 30000;
+  const ALFRED_SEVERITY = {
+    info: { label: 'Notice', color: 'var(--dt-text-secondary, #c8cdd6)' },
+    success: { label: 'Done', color: 'var(--dt-highlight, #7fe3b0)' },
+    warning: { label: 'Warning', color: 'var(--dt-status, #ffb347)' },
+    error: { label: 'Alert', color: 'var(--dt-status, #ff6b6b)' }
+  };
+  const alfredToastTimers = []; // owned dismiss timers, cleared on teardown
+  function trackAlfredToastTimer(id) { alfredToastTimers.push(id); }
+  function releaseAlfredToastTimer(id) {
+    const index = alfredToastTimers.indexOf(id);
+    if (index !== -1) alfredToastTimers.splice(index, 1);
+  }
+  function dismissAlfredCard(card) {
+    if (!card) return;
+    const timer = card.__datTimer;
+    if (timer) { try { window.clearTimeout(timer); } catch (_) {} releaseAlfredToastTimer(timer); card.__datTimer = 0; }
+    try { card.remove(); } catch (_) {}
+  }
   // Alfred-style notice for THIS theme's own messages. Discord-native notifications
   // are not intercepted; when the option is off this falls back to BetterDiscord toasts.
   function showAlfredToast(message, type, timeout, silent) {
@@ -3683,6 +3707,8 @@ code.inline, .hljs, pre code {
         if (Host && typeof Host.fallbackToast === 'function') return Host.fallbackToast(message, type, timeout);
         return false;
       }
+      const severityKey = ALFRED_SEVERITY[String(type || 'info').toLowerCase()] ? String(type || 'info').toLowerCase() : 'info';
+      const severity = ALFRED_SEVERITY[severityKey];
       let host = document.getElementById('dat-alfred-toasts');
       if (!host) {
         host = document.createElement('div');
@@ -3700,9 +3726,13 @@ code.inline, .hljs, pre code {
         host.style.pointerEvents = 'none';
         document.body.appendChild(host);
       }
+      // Keep the stack short: the oldest card is dismissed (timer included) when the
+      // limit is reached, so notices never pile up on screen.
+      while (host.children.length >= ALFRED_MAX_CARDS) dismissAlfredCard(host.firstElementChild);
       const card = document.createElement('div');
       card.className = 'dat-alfred-toast';
       card.setAttribute('role', 'status');
+      card.setAttribute('data-severity', severityKey);
       card.style.pointerEvents = 'auto';
       card.style.display = 'flex';
       card.style.alignItems = 'center';
@@ -3710,8 +3740,8 @@ code.inline, .hljs, pre code {
       card.style.padding = '10px 12px';
       card.style.borderRadius = '12px';
       card.style.border = '1px solid rgba(201,164,0,0.65)';
-      card.style.background = 'rgba(12,14,18,0.94)';
-      card.style.color = '#eceff4';
+      card.style.background = 'rgba(var(--dt-elevated-rgb, 12,14,18), 0.94)';
+      card.style.color = 'var(--dt-text, #eceff4)';
       card.style.boxShadow = '0 8px 24px rgba(0,0,0,0.45)';
       card.style.fontFamily = 'var(--font-primary, "Zen Maru Gothic", system-ui, sans-serif)';
       card.style.webkitTextStroke = '0.2px #C9A400';
@@ -3729,6 +3759,10 @@ code.inline, .hljs, pre code {
       const body = document.createElement('div');
       body.style.flex = '1 1 auto';
       body.style.minWidth = '0';
+      const heading = document.createElement('div');
+      heading.style.display = 'flex';
+      heading.style.alignItems = 'baseline';
+      heading.style.gap = '8px';
       const title = document.createElement('strong');
       title.textContent = 'Alfred';
       title.style.display = 'block';
@@ -3736,12 +3770,23 @@ code.inline, .hljs, pre code {
       title.style.fontSize = '12px';
       title.style.letterSpacing = '0.04em';
       title.style.textTransform = 'uppercase';
+      const badge = document.createElement('span');
+      badge.className = 'dat-alfred-severity';
+      badge.textContent = severity.label;
+      badge.style.color = severity.color;
+      badge.style.fontSize = '11px';
+      badge.style.letterSpacing = '0.06em';
+      badge.style.textTransform = 'uppercase';
       const text = document.createElement('div');
-      text.textContent = String(message);
+      text.className = 'dat-alfred-message';
+      const rawText = String(message);
+      text.textContent = rawText.length > ALFRED_MAX_MESSAGE ? rawText.slice(0, ALFRED_MAX_MESSAGE - 1) + '\u2026' : rawText;
       text.style.fontSize = '13px';
       text.style.lineHeight = '1.35';
       text.style.wordBreak = 'break-word';
-      body.appendChild(title);
+      heading.appendChild(title);
+      heading.appendChild(badge);
+      body.appendChild(heading);
       body.appendChild(text);
       const dismiss = document.createElement('button');
       dismiss.type = 'button';
@@ -3749,7 +3794,7 @@ code.inline, .hljs, pre code {
       dismiss.setAttribute('aria-label', 'Dismiss Alfred notice');
       dismiss.style.background = 'transparent';
       dismiss.style.border = '0';
-      dismiss.style.color = '#c8cdd6';
+      dismiss.style.color = 'var(--dt-text-secondary, #c8cdd6)';
       dismiss.style.cursor = 'pointer';
       dismiss.style.fontSize = '14px';
       dismiss.style.padding = '2px 4px';
@@ -3758,9 +3803,12 @@ code.inline, .hljs, pre code {
       card.appendChild(dismiss);
       host.appendChild(card);
       if (silent !== true) playThemeSound('alfred');
-      const lifetime = typeof timeout === 'number' && timeout > 0 ? timeout : 9000;
-      const timer = window.setTimeout(function () { try { card.remove(); } catch (_) {} }, lifetime);
-      dismiss.addEventListener('click', function () { window.clearTimeout(timer); try { card.remove(); } catch (_) {} });
+      const requested = typeof timeout === 'number' && timeout > 0 ? timeout : 9000;
+      const lifetime = Math.min(ALFRED_MAX_LIFETIME, Math.max(ALFRED_MIN_LIFETIME, requested));
+      const timer = window.setTimeout(function () { releaseAlfredToastTimer(timer); card.__datTimer = 0; try { card.remove(); } catch (_) {} }, lifetime);
+      card.__datTimer = timer;
+      trackAlfredToastTimer(timer);
+      dismiss.addEventListener('click', function () { dismissAlfredCard(card); });
       return true;
     } catch (_) {
       return false;
@@ -3798,6 +3846,9 @@ code.inline, .hljs, pre code {
   function teardownBatmanEffects() {
     clearTransientEffects();
     if (previewRevertTimer) { window.clearTimeout(previewRevertTimer); previewRevertTimer = 0; }
+    // Cancel every owned Alfred dismiss timer so no notice timer survives the theme.
+    alfredToastTimers.forEach(function (id) { try { window.clearTimeout(id); } catch (_) {} });
+    alfredToastTimers.length = 0;
     removeAlfredToastContainer();
     // Cancel every owned sound cleanup timer so it cannot fire into a closed context.
     themeSoundTimers.forEach(function (id) { try { window.clearTimeout(id); } catch (_) {} });
@@ -4403,7 +4454,7 @@ code.inline, .hljs, pre code {
         <div id="dt-first-run" class="dt-section" hidden><h3>Welcome to Batman Theme</h3><p>Choose a starting appearance. You can customize colors and wallpaper later. Reopen these settings anytime with <span id="dt-welcome-shortcut">Alt+Shift+T</span>.</p><div class="dt-grid"><label class="dt-field">Starting preset<select id="dt-welcome-preset"><option value="builtin:batman" selected>Batman</option><option value="builtin:porcelain-gold">Porcelain Gold</option><option value="builtin:midnight">Midnight</option><option value="builtin:minimal">Minimal</option><option value="builtin:clarity">Clarity</option></select></label><label class="dt-field">Mode<select id="dt-welcome-mode"><option value="light">Light</option><option value="dark" selected>Dark</option></select></label></div><label class="dt-field">Optional wallpaper image URL<input id="dt-welcome-wallpaper" type="url" placeholder="https://example.com/background.jpg" autocomplete="url"></label><div class="dt-actions"><button id="dt-welcome-apply" type="button">Use this appearance</button><button id="dt-welcome-skip" type="button">Skip setup</button></div></div>
         <div class="dt-section"><h3>Appearance profile</h3><div class="dt-grid"><label class="dt-field">Active profile<select id="dt-profile-select"></select></label><label class="dt-field">Color mode<select id="dt-mode"><option value="light">Light</option><option value="dark">Dark</option></select><span class="dt-small">Each mode remembers its own colors and veils. Wallpaper URL and adjustments are shared across modes.</span></label></div><div class="dt-actions" style="margin-top:10px"><button id="dt-duplicate" type="button">Duplicate to edit</button><button id="dt-rename" type="button">Rename</button><button id="dt-delete" type="button">Delete profile</button><button id="dt-reset-profile" type="button">Reset to preset</button><button id="dt-undo" type="button" disabled>Undo</button><button id="dt-redo" type="button" disabled>Redo</button></div><p class="dt-small" id="dt-profile-note">Built-in presets are read-only. Duplicate one to customize it.</p></div>
         <div class="dt-section"><h3>Automatic Appearance</h3><div class="dt-grid"><label class="dt-field">Appearance mode<select id="dt-appearance-mode"><option value="manual">Manual</option><option value="system">System preference</option><option value="scheduled">Scheduled</option></select></label><label class="dt-field">Light profile<select id="dt-light-profile"></select></label><label class="dt-field">Dark profile<select id="dt-dark-profile"></select></label><label class="dt-field">Light starts at<input id="dt-light-at" type="time" value="07:00" required></label><label class="dt-field">Dark starts at<input id="dt-dark-at" type="time" value="19:00" required></label></div><p id="dt-appearance-effective" class="dt-small" aria-live="polite"></p><p id="dt-appearance-next" class="dt-small"></p><p id="dt-appearance-warning" class="dt-small dt-warning" role="status"></p><p class="dt-small">Manual preserves your selected profile. System follows your operating system. Scheduled uses local wall-clock time, including midnight and daylight-saving transitions. Returning to Manual restores your manual profile.</p></div>
-        <div class="dt-section"><h3>Time-locked modes</h3><p class="dt-small">These automatic windows are built in and cannot be changed or disabled. During each window the matching profile takes over (overriding manual, system, and scheduled appearance and any per-server/DM assignment), then your normal appearance returns automatically.</p><ul class="dt-small" style="margin:6px 0 10px;padding-left:18px"><li><strong>Catwoman</strong> - 12:00 AM to 1:00 AM (00:00-01:00)</li><li><strong>Joker</strong> - 2:00 AM to 3:00 AM (02:00-03:00)</li></ul><p id="dt-locked-status" class="dt-small" aria-live="polite"></p><div class="dt-actions"><button id="dt-preview-catwoman" type="button">Preview Catwoman (6s)</button><button id="dt-preview-joker" type="button">Preview Joker (6s)</button></div></div>
+        <div class="dt-section"><h3>Time-locked modes</h3><p class="dt-small">These automatic windows are built in and cannot be changed or disabled. During each window the matching profile takes over (overriding manual, system, and scheduled appearance and any per-server/DM assignment), then your normal appearance returns automatically.</p><ul class="dt-small" style="margin:6px 0 10px;padding-left:18px"><li><strong>Catwoman</strong> - 12:00 AM to 1:00 AM (00:00-01:00)</li><li><strong>Joker</strong> - 2:00 AM to 3:00 AM (02:00-03:00)</li></ul><p class="dt-small">If a daylight-saving change skips the hour a window starts in, the window runs at the first valid local hour instead (for example 03:00-04:00) and keeps its full length.</p><p id="dt-locked-status" class="dt-small" aria-live="polite"></p><div class="dt-actions"><button id="dt-preview-catwoman" type="button">Preview Catwoman (6s)</button><button id="dt-preview-joker" type="button">Preview Joker (6s)</button></div></div>
          <div class="dt-section"><h3>Transitions, sounds, and Alfred notices</h3><div class="dt-grid"><label class="dt-field"><span><input id="dt-effects-enabled" type="checkbox"> Bat-signal and cape transition effects</span></label><label class="dt-field"><span><input id="dt-audio-muted" type="checkbox"> Mute theme sounds</span></label><label class="dt-field">Theme volume<input id="dt-audio-volume" type="range" min="0" max="100" step="1" value="40"></label><label class="dt-field"><span><input id="dt-alfred-notifications" type="checkbox"> Alfred-style notices for this theme</span></label></div><div class="dt-actions"><label class="dt-field">Mute toggle shortcut<input id="dt-audio-mute-shortcut" type="text" maxlength="40" aria-label="Theme sound mute keyboard shortcut"></label><button id="dt-audio-mute-shortcut-save" type="button">Save mute shortcut</button></div><p class="dt-small" id="dt-audio-mute-help">Current mute shortcut: Ctrl+Shift+M. This is rebindable; Ctrl+Shift+M can also toggle Discord's own mute, so change it here if the two clash.</p><p class="dt-small">Effects and sounds play when a time-locked mode starts. Sounds are short synthesized placeholders that respect the volume and mute settings. Alfred restyles this theme's own messages only; Discord's own notifications are never intercepted.</p></div>
          <div class="dt-section"><h3>Contextual customization</h3><p id="dt-context-assignment-label" class="dt-small"></p><div class="dt-grid"><label class="dt-field">Assigned base profile<select id="dt-context-profile"></select></label></div><label class="dt-field">Sparse overrides JSON<textarea id="dt-context-overrides" rows="5" spellcheck="false" placeholder='{"colors":{"accent":"#4a73c6"},"veil":{"chat":0.4},"wallpaper":{"dim":0.2}}'></textarea></label><p class="dt-small">Only supplied fields replace the assigned profile. Allowed sections: colors, veil, wallpaper. Leave overrides as {} for none. Server profiles inherit across channels, threads, forums, voice, and stage views; DM profiles use the conversation channel ID.</p><div class="dt-actions"><button id="dt-context-save" type="button">Save context assignment</button><button id="dt-context-remove" type="button">Remove assignment</button></div><p id="dt-context-warning" class="dt-small dt-warning" role="status"></p></div>
         <div class="dt-section"><h3>Profile share codes</h3><div class="dt-actions"><button id="dt-share-create" type="button">Create code for editor profile</button></div><label class="dt-field">Share code output<input id="dt-share-output" type="text" readonly></label><label class="dt-field">Paste a dtp1: share code<textarea id="dt-share-input" rows="3" spellcheck="false"></textarea></label><div class="dt-actions"><button id="dt-share-preview" type="button">Validate and preview</button><button id="dt-share-import" type="button" disabled>Import profile</button></div><label class="dt-field"><span><input id="dt-share-allow-wallpaper" type="checkbox"> Allow this import to use and load its wallpaper URL</span></label><p id="dt-share-preview-text" class="dt-small" aria-live="polite">Share codes contain no account, guild, channel, or assignment data. Wallpaper URLs are never fetched during validation or preview.</p></div>
@@ -6253,6 +6304,9 @@ code.inline, .hljs, pre code {
   return {
     start: start, stop: stop, onSwitch: onSwitch, enterSafeMode: enterSafeMode,
     isSafeMode: false, version: VERSION,
+    // The host asks the runtime to show a notice; without this the Alfred card was
+    // unreachable and every theme message fell back to the plain Discord toast.
+    notify: showAlfredToast,
     isInitialized: function () { return runtimeInitialized; },
     isPending: function () { return runtimeStartPending; },
     isBlockedByOwner: function () { return runtimeBlockedByOwner; }

@@ -2,8 +2,8 @@ Batman Theme - release notes and verification
 =============================================
 Version      : 4.2.1-beta.17.batman.4
 Plugin file  : dat-theme-batman.plugin.js (LF line endings)
-SHA-256      : 1c8e9a234e64f5fe836b07b7dbbe3412c8d7e9837a1bd66b80024ad816cea99d
-Size         : 382,492 bytes
+SHA-256      : 0ef146886c751db9bcadad0b8a05a01f7e28d66688361d757f9807fa70041dad
+Size         : 385,719 bytes
 Install to   : %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
 Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name unchanged on purpose,
                so existing settings survive the upgrade)
@@ -39,6 +39,13 @@ WHAT CHANGED IN THIS RELEASE
      The settings dialog reports the effective times. The appearance controller also reads the
      clock once per resolution, so the active window and the announced next transition can no
      longer disagree when the minute rolls over.
+   - Alfred notices are now reachable and well behaved. The runtime did not expose its notice
+     function, so every theme message fell back to the plain Discord toast and the Alfred card
+     could never appear; it is now wired up. The card says what kind of notice it is (notice,
+     done, warning, alert), follows the active profile's colors instead of hard-coded ones,
+     keeps the fixed gold outline and role="status", clips long messages, clamps the lifetime,
+     shows at most three cards at a time, hides the portrait if it cannot be loaded, and owns
+     its dismiss timer so disabling the theme leaves no timer behind.
    - The theme mute shortcut is now rebindable. Ctrl+Shift+M also toggles Discord's own mute, so
      the theme's binding is the persisted preference audioMuteShortcut: it defaults to
      Ctrl+Shift+M, can be changed in the settings UI, is repaired if invalid, and is added to the

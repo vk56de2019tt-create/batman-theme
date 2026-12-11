@@ -1,0 +1,49 @@
+MUTATION / FAIL-BEFORE EVIDENCE — Work Item A6 (Alfred notice cards)
+====================================================================
+Suite: tests/alfred_tests.py   (wired into tests/run_all.sh as `alfred`)
+
+PROBLEMS FOUND:
+  1. The public runtime object never exposed `notify`, although the host calls
+     `plugin.runtime.notify(...)`. Every theme message therefore fell back to the
+     plain BetterDiscord toast and the Alfred card was unreachable.
+  2. The card ignored the severity of the notice (no distinction between an
+     info message and an error).
+  3. The card used hard-coded colors instead of the active profile's colors.
+  4. The card was unbounded: any message length, any lifetime, any number of cards.
+  5. The auto-dismiss timer was not owned, so it survived disabling the theme.
+
+METHOD: the SAME test file was run twice, in real Chromium through tests/live_harness.py:
+  (a) against the parent commit's plugin source (git show HEAD:src/dat-theme-batman.js) -> FAIL
+  (b) against the fixed working-tree source                                                -> PASS
+
+---- (a) BEFORE the fix ------------------------------------------------------------------
+$ python3 tests/alfred_tests.py tests/_head_a6.js
+FAIL A6 the Alfred notice hooks did not complete
+     [Error('Page.evaluate: TypeError: window.__inst.runtime.notify is not a function ...')]
+0/1 passed
+  -> the suite could not even start: the runtime exposed no notify function, so the
+     Alfred card could not be reached at all (defect 1). The remaining assertions
+     (severity, theming, bounds, owned timer) are unreachable in the old build.
+
+---- (b) AFTER the fix -------------------------------------------------------------------
+$ node --check src/dat-theme-batman.js && python3 tests/alfred_tests.py
+PASS A6 the notice card is marked as a status region
+PASS A6 a warning notice is marked as a warning  [['warning', 'error', 'info']]
+PASS A6 an error notice is marked as an error  [['warning', 'error', 'info']]
+PASS A6 an unknown type falls back to info  [['warning', 'error', 'info']]
+PASS A6 the card names the severity in plain language  [['Warning', 'Alert', 'Notice']]
+PASS A6 the card follows the active profile colors  [['rgba(var(--dt-elevated-rgb, 12,14,18), 0.94)', ...]]
+PASS A6 the fixed gold outline is unchanged  [['1px solid rgba(201, 164, 0, 0.65)', ...]]
+PASS A6 the gold text stroke is unchanged  [['0.2px rgb(201, 164, 0)', ...]]
+PASS A6 the portrait hides itself when it cannot be loaded  [['none', 'none', 'none']]
+PASS A6 a very long message is clipped  [400]
+PASS A6 the clipped message ends with an ellipsis
+PASS A6 at most three notices are on screen  [3]
+PASS A6 a lifetime below the minimum is clamped, so the card is still there  [3]
+PASS A6 the dismiss timer exists while the notice is up  [2]
+PASS A6 disabling the theme cancels the notice timer
+PASS A6 disabling the theme removes the notice cards
+16/16 passed
+
+The fixed gold (#C9A400 outline and text stroke) is unchanged; only the notice's own
+background, text color and severity label follow the active profile.
