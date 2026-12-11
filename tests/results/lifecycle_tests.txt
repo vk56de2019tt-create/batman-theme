@@ -1,4 +1,4 @@
-# GENERATED 2026-12-11T03:48:49Z
+# GENERATED 2026-12-11T04:35:06Z
 $ python3 tests/lifecycle_tests.py
 
 PASS L1 setup: Batman load reached decode, decode held, wallpaper not yet applied  [{'decodes': 1, 'srcSets': 1}]
@@ -14,6 +14,10 @@ PASS L3 re-enable starts a NEW image attempt  [{'decodes': 0, 'srcSets': 2}]
 PASS L3 after the responses arrive, Batman wallpaper appears  [7f6ef30c8772ee18e6ffc/batman-moon.webp")]
 PASS L3 no page errors
 PASS L4 completed wallpaper: disable/enable does not start another load  [(1, {'decodes': 0, 'srcSets': 1})]
+PASS L5 setup: root rewrite leaves the body mirror intact while the root token is gone  [({'wallpaper': 'url("https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/d4d028b5f04e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp")', 'outline': '#C9A400', 'canvas': '#0b0d11'}, '')]
+PASS L5 plugin stop removes the body mirror after a root-style rewrite  [{'wallpaper': '', 'outline': '', 'canvas': '', 'managedStyles': 0}]
+PASS L6 setup: plugin-owned values replaced the pre-existing body values  [{'wallpaper': 'url("https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/d4d028b5f04e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp")', 'canvas': '#0b0d11'}]
+PASS L6 plugin stop restores pre-existing body values and leaves host values alone  [{'wallpaper': 'url("https://discord.test/original")', 'canvas': '#123456', 'discordOwned': 'keep'}]
 
-13/13 passed
+17/17 passed
 exit code: 0

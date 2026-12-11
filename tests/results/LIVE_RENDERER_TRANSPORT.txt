@@ -1,0 +1,47 @@
+Batman Theme - live renderer and lifecycle verification
+=========================================================
+timestamp_utc : 2026-12-11T04:47:52.218559+00:00
+discord      : 1.0.9273 (stable, real renderer)
+plugin_sha256: fccf0f99825f79a0260692e6dd3840b9a5b9ef1a839417f009e2696d4387f0a5
+plugin_bytes : 405239
+installed    : matches release = True
+
+Checks:
+PASS installed_matches_release
+PASS owner_and_styles_present
+PASS custom_blob_exact
+PASS hosted_batman_restored
+PASS private_dns_failed_closed
+PASS concealed_redirect_failed_closed
+PASS alfred_portrait_exact
+PASS settings_singleton
+PASS root_rewrite_observed
+PASS teardown_clean
+PASS reenable_clean
+PASS final_hosted_batman
+PASS no_runtime_errors
+
+Custom wallpaper evidence:
+  UI status: Wallpaper loaded and applied.
+  bytes: 49440
+  sha256: 8f0a85f3a7512f12faf6274d18912272c0bf09ccd1e9f7e64f355513fad42c56
+  type/dimensions: image/webp 1463x820
+  hosted restore: https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/d4d028b5f04e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp
+
+Fail-closed evidence:
+  private DNS: That image could not be loaded within 15 seconds. The previous wallpaper was kept. Wallpaper hostname resolved to a non-public or unverifiable IP address.
+  concealed redirect: That image could not be loaded within 15 seconds. The previous wallpaper was kept. Wallpaper redirect hostname could not be verified; refusing the automatic redirect.
+
+Alfred evidence:
+  role: status; portrait: 374x567
+
+Teardown evidence:
+  root-style rewrite removed 1 plugin tokens from the root; body mirror remained.
+  stopped managed styles: 0; body wallpaper token: <empty>
+  stopped outline token: <empty>
+  re-enabled owner: 4.2.1-beta.17.batman.4; styles: 4
+
+console errors: 0
+page errors: 0
+window errors: 0
+screenshots: C:\Users\m2436103\AppData\Local\Temp\opencode\batman-live\joker-final-live-v2.png; C:\Users\m2436103\AppData\Local\Temp\opencode\batman-live\batman-final-live-v2.png

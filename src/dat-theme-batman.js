@@ -2773,6 +2773,7 @@ code.inline, .hljs, pre code {
   }
 
   const lastAppliedRootTokens = Object.create(null);
+  const lastAppliedBodyTokens = Object.create(null);
   const lastAppliedRootAttributes = Object.create(null);
   function setRootToken(name, value) {
     const root = document.documentElement;
@@ -2786,7 +2787,10 @@ code.inline, .hljs, pre code {
     // and the transparent Electron window shows the desktop. The body copy (and
     // the literal fallbacks in the base rules) keeps the app painted.
     const body = document.body;
-    if (body && body.style.getPropertyValue(name) !== text) body.style.setProperty(name, text);
+    if (body) {
+      lastAppliedBodyTokens[name] = text;
+      if (body.style.getPropertyValue(name) !== text) body.style.setProperty(name, text);
+    }
   }
   function createDiscordThemeValuesUncached(profile) {
     const p = profile;
@@ -6611,13 +6615,18 @@ code.inline, .hljs, pre code {
   function captureRootSnapshot() {
     const root = document.documentElement;
     if (!root || originalRootSnapshot) return;
+    const body = document.body;
     const tokenNames = Object.keys(createDiscordThemeValues(getEffectiveProfile())).concat(['--md-wallpaper']);
     const tokens = Object.create(null);
-    tokenNames.forEach(function (name) { tokens[name] = { value: root.style.getPropertyValue(name), priority: root.style.getPropertyPriority(name) }; });
+    const bodyTokens = Object.create(null);
+    tokenNames.forEach(function (name) {
+      tokens[name] = { value: root.style.getPropertyValue(name), priority: root.style.getPropertyPriority(name) };
+      if (body) bodyTokens[name] = { value: body.style.getPropertyValue(name), priority: body.style.getPropertyPriority(name) };
+    });
     const attrs = Object.create(null);
     ['data-dt-performance', 'data-dt-theme-signature', 'data-dat-theme-legacy-cleanup', ROOT_OWNER_ATTR, ROOT_OWNER_INSTANCE_ATTR].forEach(function (name) { attrs[name] = root.hasAttribute(name) ? root.getAttribute(name) : null; });
     const marker = document.getElementById(OWNER_ID);
-    originalRootSnapshot = { tokens: tokens, attrs: attrs, domNodes: captureManagedDomSnapshot(), markerExisted: !!marker, markerVersion: marker ? marker.getAttribute('data-version') : null, markerOwnerId: marker ? marker.getAttribute('data-owner-id') : null, markerParent: marker ? marker.parentNode : null };
+    originalRootSnapshot = { tokens: tokens, bodyNode: body, bodyTokens: bodyTokens, attrs: attrs, domNodes: captureManagedDomSnapshot(), markerExisted: !!marker, markerVersion: marker ? marker.getAttribute('data-version') : null, markerOwnerId: marker ? marker.getAttribute('data-owner-id') : null, markerParent: marker ? marker.parentNode : null };
   }
   function restoreRootSnapshot() {
     const root = document.documentElement;
@@ -6628,9 +6637,21 @@ code.inline, .hljs, pre code {
       const previous = originalRootSnapshot.tokens[name];
       if (previous && previous.value) root.style.setProperty(name, previous.value, previous.priority || '');
       else root.style.removeProperty(name);
-      const body = document.body;
-      if (body && body.style.getPropertyValue(name) === lastAppliedRootTokens[name]) body.style.removeProperty(name);
     });
+    // The body mirror has its own ownership record. Discord can replace the
+    // root's entire inline style after startup; in that case the root values no
+    // longer match lastAppliedRootTokens, but the body values are still ours and
+    // must not survive plugin stop(). Restore any pre-plugin body value when the
+    // body node is unchanged, otherwise remove only the value we still own.
+    const body = document.body;
+    if (body) {
+      Object.keys(lastAppliedBodyTokens).forEach(function (name) {
+        if (body.style.getPropertyValue(name) !== lastAppliedBodyTokens[name]) return;
+        const previous = originalRootSnapshot.bodyNode === body && originalRootSnapshot.bodyTokens ? originalRootSnapshot.bodyTokens[name] : null;
+        if (previous && previous.value) body.style.setProperty(name, previous.value, previous.priority || '');
+        else body.style.removeProperty(name);
+      });
+    }
     Object.keys(lastAppliedRootAttributes).forEach(function (name) {
       if (root.getAttribute(name) !== lastAppliedRootAttributes[name]) return;
       const previous = originalRootSnapshot.attrs[name];

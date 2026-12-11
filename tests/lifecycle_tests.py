@@ -73,6 +73,63 @@ with sync_playwright() as p:
     except Exception as e: check('L4 did not complete (test step raised)', False, repr(e)[:110])
     finally: s.close()
 
+    # L5: Discord can replace the root's entire inline style. The body mirror keeps
+    # the theme alive, but plugin stop() must still remove every mirrored token.
+    s = Session(p, SRC, seed=SEED)
+    try:
+        s.start_plugin()
+        before = s.page.evaluate("""()=>{const b=document.body;return {
+          wallpaper:b.style.getPropertyValue('--md-wallpaper'),
+          outline:b.style.getPropertyValue('--dt-text-outline-color'),
+          canvas:b.style.getPropertyValue('--dt-canvas')
+        }}""")
+        s.page.evaluate("()=>document.documentElement.setAttribute('style','font-size:100%;')")
+        root_wallpaper = s.page.evaluate("()=>document.documentElement.style.getPropertyValue('--md-wallpaper')")
+        s.stop_plugin()
+        after = s.page.evaluate("""()=>{const b=document.body;return {
+          wallpaper:b.style.getPropertyValue('--md-wallpaper'),
+          outline:b.style.getPropertyValue('--dt-text-outline-color'),
+          canvas:b.style.getPropertyValue('--dt-canvas'),
+          managedStyles:document.querySelectorAll('#dat-theme-style,#dat-theme-core,#dat-theme-extra,#dat-theme-theme-engine').length
+        }}""")
+        check('L5 setup: root rewrite leaves the body mirror intact while the root token is gone',
+          is_batman(before['wallpaper']) and before['outline'] == '#C9A400' and bool(before['canvas']) and not root_wallpaper,
+          (before, root_wallpaper))
+        check('L5 plugin stop removes the body mirror after a root-style rewrite',
+          not after['wallpaper'] and not after['outline'] and not after['canvas'] and after['managedStyles'] == 0,
+          after)
+    except Exception as e: check('L5 did not complete (test step raised)', False, repr(e)[:110])
+    finally: s.close()
+
+    # L6: a body value that existed before the plugin started belongs to the host,
+    # not to Batman Theme. Stopping the plugin must restore it exactly.
+    s = Session(p, SRC, seed=SEED)
+    try:
+        s.page.evaluate("""()=>{const b=document.body;
+          b.style.setProperty('--md-wallpaper','url(\"https://discord.test/original\")');
+          b.style.setProperty('--dt-canvas','#123456');
+          b.style.setProperty('--discord-owned','keep');
+        }""")
+        s.start_plugin()
+        active = s.page.evaluate("""()=>{const b=document.body;return {
+          wallpaper:b.style.getPropertyValue('--md-wallpaper'),
+          canvas:b.style.getPropertyValue('--dt-canvas')
+        }}""")
+        s.stop_plugin()
+        stopped = s.page.evaluate("""()=>{const b=document.body;return {
+          wallpaper:b.style.getPropertyValue('--md-wallpaper'),
+          canvas:b.style.getPropertyValue('--dt-canvas'),
+          discordOwned:b.style.getPropertyValue('--discord-owned')
+        }}""")
+        check('L6 setup: plugin-owned values replaced the pre-existing body values',
+          is_batman(active['wallpaper']) and active['canvas'] != '#123456', active)
+        check('L6 plugin stop restores pre-existing body values and leaves host values alone',
+          stopped['wallpaper'] == 'url(\"https://discord.test/original\")'
+          and stopped['canvas'] == '#123456'
+          and stopped['discordOwned'] == 'keep', stopped)
+    except Exception as e: check('L6 did not complete (test step raised)', False, repr(e)[:110])
+    finally: s.close()
+
 print('\n%d/%d passed' % (sum(c for _, c in results), len(results)))
 json.dump(results, open('tests/lifecycle_results.json', 'w'), indent=1)
 sys.exit(0 if all(c for _, c in results) else 1)

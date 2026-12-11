@@ -2,8 +2,8 @@ Batman Theme - release notes and verification
 =============================================
 Version      : 4.2.1-beta.17.batman.4
 Plugin file  : dat-theme-batman.plugin.js (LF line endings)
-SHA-256      : 1ad871e116869509503f7de83e924a2d9b9c2570b643192dc3815ee82fba3131
-Size         : 404,104 bytes
+SHA-256      : fccf0f99825f79a0260692e6dd3840b9a5b9ef1a839417f009e2696d4387f0a5
+Size         : 405,239 bytes
 Install to   : %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
 Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name unchanged on purpose,
                so existing settings survive the upgrade)
@@ -20,6 +20,12 @@ WHAT CHANGED IN THIS RELEASE
      silently; the existing manual redirect, MIME, image-dimension, 8 MiB and timeout checks stay
      in force. A dedicated regression suite covers the observed renderer contract, DNS pinning,
      private-address rejection, concealed redirects, transfer limits and timeouts.
+   - Theme teardown now owns the body-level token mirror independently of the root token.
+     Discord can replace the root's entire inline style while the theme is running; the body
+     mirror keeps the visible theme intact in that case, and plugin stop() now removes those
+     mirrored values (or restores the exact pre-plugin body values) instead of leaving stale
+     wallpaper, palette and gold-outline variables behind. Two lifecycle regressions cover the
+     root-rewrite and pre-existing-body-value cases.
    - The "Discard saved configuration and start fresh" confirmation now names the real default
      profile by reading it from the profile table, instead of a hard-coded name that could drift
      away from makeDefaultConfig().
@@ -133,15 +139,18 @@ node --check                     PASS
 tests/static_checks.py           PASS (all checks)
 tests/desktop_transport_tests.py PASS (15 checks; real get()-only renderer contract)
 tests/asset_tests.py             PASS 14/14; --live PASS 36/36 for all five runtime image URLs
+Live Discord 1.0.9273            PASS (custom Blob bytes/dimensions/hash, fail-closed DNS/redirect,
+                                  Alfred portrait, settings singleton, teardown/re-enable; 0 runtime errors)
 tests/release_hygiene_tests.py   PASS (all checks)
-tests/lifecycle_tests.py         PASS 13/13
+tests/lifecycle_tests.py         PASS 17/17
 tests/cancellation_tests.py      PASS 47/47
 tests/profile_cancel_tests.py    PASS 63/63
 tests/run_matrix.py              PASS 28/28
 tests/viewport_check.py          PASS
 tests/perf_budget.py           PASS 18/18 (30 s idle per revision)
 
-Environment, commands and the raw output are in tests/results/.
+Environment, commands and the raw output are in tests/results/. The real-renderer
+wallpaper/lifecycle evidence is in tests/results/LIVE_RENDERER_TRANSPORT.txt.
 
 NOT VERIFIED
 ------------
