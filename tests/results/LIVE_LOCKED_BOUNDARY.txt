@@ -1,0 +1,49 @@
+Batman Theme - real locked-window boundary verification
+========================================================
+started_at       : 2026-12-10T23:24:31.988859-06:00
+finished_at      : 2026-12-11T00:00:20.146742-06:00
+timezone         : Central Standard Time
+discord          : 1.0.9273 (real stable renderer)
+plugin_sha256    : fccf0f99825f79a0260692e6dd3840b9a5b9ef1a839417f009e2696d4387f0a5
+target_boundary  : Fri Dec 11 2026 00:00:00 GMT-0600 (Central Standard Time)
+transition_delay : 450 ms after local midnight
+samples          : 338
+
+Checks:
+PASS installed_matches_release
+PASS theme_running_before_boundary
+PASS no_locked_window_before_boundary
+PASS catwoman_activated_automatically
+PASS transition_latency_bounded
+PASS catwoman_range_exact
+PASS catwoman_reason_exact
+PASS catwoman_profile_exact
+PASS catwoman_palette_exact
+PASS catwoman_uses_builtin_background
+PASS catwoman_makes_no_hosted_artwork_request
+PASS gold_outline_preserved
+PASS opening_notice_rendered
+PASS transition_effect_observed
+PASS timer_rearmed_for_window_end
+PASS no_console_errors
+PASS no_page_errors
+PASS no_window_errors
+PASS alfred_portrait_request_observed
+PASS all_passed
+
+Before boundary:
+  lockedWindow=''; effectiveProfile=builtin:batman; nextTransition=2026-12-11T06:00:00.000Z
+
+After boundary:
+  lockedWindow='catwoman'; range='00:00-01:00'
+  reason='Time-locked: Catwoman (until 01:00)'
+  effectiveProfile=builtin:catwoman; timerActive=True; nextTransition=2026-12-11T07:00:00.000Z
+  palette canvas/accent/highlight=#07090a/#d4a256/#7fe3b0
+  built-in background=True; hosted wallpaper request count=0; Alfred portrait request count=1
+  outline=#C9A400
+
+Alfred opening-notice samples : 130
+Transition-effect samples     : 5
+console errors                : 0
+page errors                   : 0
+window errors                 : 0

@@ -141,6 +141,12 @@ tests/desktop_transport_tests.py PASS (15 checks; real get()-only renderer contr
 tests/asset_tests.py             PASS 14/14; --live PASS 36/36 for all five runtime image URLs
 Live Discord 1.0.9273            PASS (custom Blob bytes/dimensions/hash, fail-closed DNS/redirect,
                                   Alfred portrait, settings singleton, teardown/re-enable; 0 runtime errors)
+Live locked boundary             PASS (Catwoman activated automatically 450 ms after local
+                                  midnight; exact window/profile/palette; hosted artwork request
+                                  count 0; Alfred notice/effects observed; 0 runtime errors)
+Live production renderer profile PASS (60 s idle, non-buffered interval observer, 0 long tasks,
+                                  +0 DOM nodes, +6 event listeners, +0.835 MiB JS heap,
+                                  16.90 ms p95 frame time, 1.735 s renderer CPU)
 tests/release_hygiene_tests.py   PASS (all checks)
 tests/lifecycle_tests.py         PASS 17/17
 tests/cancellation_tests.py      PASS 47/47
@@ -150,17 +156,18 @@ tests/viewport_check.py          PASS
 tests/perf_budget.py           PASS 18/18 (30 s idle per revision)
 
 Environment, commands and the raw output are in tests/results/. The real-renderer
-wallpaper/lifecycle evidence is in tests/results/LIVE_RENDERER_TRANSPORT.txt.
+wallpaper/lifecycle evidence is in tests/results/LIVE_RENDERER_TRANSPORT.txt. The real local-
+midnight boundary evidence is in tests/results/LIVE_LOCKED_BOUNDARY.txt, and the production
+renderer profile is in tests/results/LIVE_RENDERER_PROFILE.txt.
 
 NOT VERIFIED
 ------------
-* No live Discord run across a real 00:00 or 02:00 boundary. The window resolution and the
-  boundary scheduling are unit-tested and the timer is live in the running client, but no
-  overnight observation was made.
-* No live Discord profiler run was made. The performance gate uses headless Chromium with a
-  mocked BetterDiscord API and synthetic image bytes, so its timings are cold-browser regression
-  evidence for the same pinned baseline and candidate, not a claim about production asset size
-  or a particular Discord client's frame rate.
+* The live locked-window observation covered the real 00:00 Catwoman opening. The 02:00 Joker
+  opening remains covered by the automated window-resolution/scheduling tests but has not been
+  observed across a live 02:00 boundary.
+* The production renderer profile measures one 60-second idle interval in one real stable
+  Discord renderer. It is not a guarantee of frame rate or memory use on every Discord build,
+  operating system, display or future session.
 
 ROLLBACK
 --------

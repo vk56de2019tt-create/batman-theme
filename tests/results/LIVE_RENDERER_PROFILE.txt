@@ -1,0 +1,48 @@
+Batman Theme - production Discord renderer profile
+===================================================
+started_at       : 2026-12-11T01:28:26.698967-06:00
+finished_at      : 2026-12-11T01:29:39.603175-06:00
+timezone         : Central Standard Time
+discord          : 1.0.9273 (real stable renderer)
+plugin_sha256    : fccf0f99825f79a0260692e6dd3840b9a5b9ef1a839417f009e2696d4387f0a5
+renderer_pid     : 14204
+idle_interval    : 60 s
+frame_sample     : 10 s / 601 frames
+
+Production renderer checks:
+PASS no_console_errors
+PASS no_page_errors
+PASS no_window_errors
+PASS theme_owner_stable
+PASS theme_style_count_stable
+PASS theme_wallpaper_stable
+PASS gold_outline_stable
+PASS dom_node_growth_bounded
+PASS event_listener_growth_bounded
+PASS js_heap_growth_bounded
+PASS renderer_cpu_idle_bounded
+PASS animation_frames_observed
+PASS frame_p95_bounded
+PASS profile_long_tasks_bounded
+
+Measured deltas:
+  renderer CPU              : 1.735 s
+  JS heap used              : +0.835 MiB
+  JS heap total             : +1.750 MiB
+  DOM nodes                 : +0
+  JS event listeners        : +6
+  layouts                   : +1
+  style recalculations      : +0
+  script duration           : 0.059526 s
+  task duration             : 0.250784 s
+  animation frame p50/p95/p99/max: 16.70/16.90/16.90/17.00 ms
+  long tasks observed       : 0
+  longest task              : 0.0 ms
+  working set               : -4.875 MiB
+  private memory            : -4.617 MiB
+
+console errors: 0
+page errors: 0
+window errors: 0
+appearance before: {"selectedMode": "manual", "effectiveMode": "dark", "lockedWindow": "", "lockedWindowRange": "", "reason": "Manual — Batman", "timerActive": true, "listenerActive": false, "nextTransition": "2026-12-11T08:00:00.000Z", "owner": "4.2.1-beta.17.batman.4", "styles": 4, "wallpaper": "url(\"https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/d4d028b5f04e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp\")", "outline": "#C9A400", "bodyChildCount": 15, "documentNodes": 3331}
+appearance after : {"selectedMode": "manual", "effectiveMode": "dark", "lockedWindow": "", "lockedWindowRange": "", "reason": "Manual — Batman", "timerActive": true, "listenerActive": false, "nextTransition": "2026-12-11T08:00:00.000Z", "owner": "4.2.1-beta.17.batman.4", "styles": 4, "wallpaper": "url(\"https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/d4d028b5f04e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp\")", "outline": "#C9A400", "bodyChildCount": 15, "documentNodes": 3331}
