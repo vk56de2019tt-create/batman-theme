@@ -64,6 +64,11 @@ WHAT CHANGED IN THIS RELEASE
      animation frame. They are now owned and cancelled during teardown, so stopping the theme
      leaves no pending timer, interval or animation frame. The next locked-window boundary still
      uses one legitimate one-shot timer; there is no polling or recurring timer loop.
+   - Hosted artwork is now actually published: the Joker wallpaper (1463x820) and Alfred portrait
+     (374x567) are committed under assets/ and served from the stable URLs already used by the
+     plugin. A deterministic asset suite verifies the tracked files, WebP signatures, static-frame
+     format, size and dimensions; its --live mode verifies that the production URLs return the
+     complete expected images.
 
 1. Automatic, hard-locked time windows
    - Catwoman runs automatically from 00:00 to 01:00 local time.
@@ -116,6 +121,7 @@ VERIFICATION PERFORMED
 -----------------------
 node --check                     PASS
 tests/static_checks.py           PASS (all checks)
+tests/asset_tests.py             PASS 14/14 (--live also verified after publication)
 tests/release_hygiene_tests.py   PASS (all checks)
 tests/lifecycle_tests.py         PASS 13/13
 tests/cancellation_tests.py      PASS 47/47
@@ -135,11 +141,6 @@ NOT VERIFIED
   mocked BetterDiscord API and synthetic image bytes, so its timings are cold-browser regression
   evidence for the same pinned baseline and candidate, not a claim about production asset size
   or a particular Discord client's frame rate.
-* The two new images are not published yet (Joker wallpaper, Alfred
-  portrait). Their URLs point at the assets/ folder of this repository, so dropping the two
-  files in there is enough - no plugin update. Until then those requests answer 404: the
-  previous wallpaper stays in place and the portrait hides itself, while the palettes, the
-  lock, the effects and the sounds all keep working. See assets/ASSETS.md.
 
 ROLLBACK
 --------

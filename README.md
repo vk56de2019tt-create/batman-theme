@@ -59,6 +59,7 @@ tests/                       the verification suite (see below)
 VERIFICATION
 ------------
 tests/static_checks.py        static contract checks (run from an LF checkout, PYTHONUTF8=1)
+tests/asset_tests.py          local artwork format checks; --live also checks production URLs
 tests/lifecycle_tests.py      disable/re-enable wallpaper race, in real Chromium
 tests/cancellation_tests.py   request/decode cancellation and timer release
 tests/profile_cancel_tests.py profile switches, pagehide and teardown
@@ -69,13 +70,12 @@ tests/perf_budget.py          cold-Chromium batman.3 vs current startup, paint, 
 The latest integrated run from tests/run_all.sh is in tests/results/ (see SUMMARY.txt and
 PERF_BUDGET.txt). The older Windows verification is in tests/results/local-run-2026-12-08/.
 
-KNOWN GAP
----------
-The Joker wallpaper and the Alfred portrait are not published yet, so those two requests
-currently answer 404. The theme keeps working (the previous wallpaper stays and the portrait
-hides itself) - see assets/ASSETS.md for the exact filenames and the publish steps. Dropping the
-two files into the assets/ folder of this repository is enough: no plugin update is needed,
-because the URLs point at this repository.
+HOSTED ARTWORK
+-------------
+The Joker wallpaper and Alfred portrait are committed under `assets/` and published from this
+repository, so the exact URLs used by the plugin resolve without another plugin update. The
+asset test checks both local files and, with `--live`, the production URLs. See
+`assets/ASSETS.md` for filenames, dimensions, hashes, and replacement steps.
 
 Catwoman is palette-only by design: there is no Catwoman artwork, so the 00:00-01:00 window uses
 the same built-in dark background as Midnight and only the black/copper palette changes.

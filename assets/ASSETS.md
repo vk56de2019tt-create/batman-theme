@@ -7,16 +7,21 @@ plugin build.
 
 WHERE EACH ASSET LIVES
 ----------------------
-| Asset                         | Repository / path                                                       | Status on 2026-12-08 |
+| Asset                         | Repository / path                                                       | Status on 2026-12-10 |
 |-------------------------------|-------------------------------------------------------------------------|----------------------|
 | batman-moon.webp              | vk56de2019tt-create/discord-bg @ d4d028b5 (commit-pinned URL)           | present (11,644 B)  |
 | desktop.jpeg                  | vk56de2019tt-create/discord-bg @ main                                    | present (510,848 B) |
 | bat-signal-flash-16x9.svg     | vk56de2019tt-create/discord-bg @ main                                    | present (4,261 B)   |
-| joker-gotham-cinematic.webp   | vk56de2019tt-create/batman-theme @ main, assets/                         | MISSING (404)       |
-| alfred-pennyworth-comic-portrait.webp | vk56de2019tt-create/batman-theme @ main, assets/                  | MISSING (404)       |
+| joker-gotham-cinematic.webp   | vk56de2019tt-create/batman-theme @ main, assets/                         | present (49,440 B)  |
+| alfred-pennyworth-comic-portrait.webp | vk56de2019tt-create/batman-theme @ main, assets/                  | present (46,492 B)  |
 
 Catwoman has no artwork and therefore no URL: the 00:00-01:00 window is palette-only and uses the
 same built-in dark background as Midnight.
+
+Current repository-hosted file SHA-256 values:
+
+* `joker-gotham-cinematic.webp`: `8f0a85f3a7512f12faf6274d18912272c0bf09ccd1e9f7e64f355513fad42c56`
+* `alfred-pennyworth-comic-portrait.webp`: `3f7491e47461bcd1494809b8f617e3774ded7721f6e80ae114e6c6efe0a2e7e0`
 
 HOW THE PLUGIN REFERENCES THEM
 ------------------------------
@@ -32,24 +37,21 @@ The Batman wallpaper is pinned to a full commit SHA so the displayed image canno
 without a plugin update. The rest use the `main` branch, so pushing the missing files makes
 them work immediately with no plugin update.
 
-PUBLISHING THE MISSING FILES
-----------------------------
-1. Clone this repository and put the two files in the `assets/` folder, keeping the exact
-   names above:
+PUBLISHING OR REPLACING THE FILES
+--------------------------------
+The two repository-hosted files are now committed under `assets/` and published from `main`.
+To replace either image later:
 
-       git clone https://github.com/vk56de2019tt-create/batman-theme.git
-       cd batman-theme
-       # copy joker-gotham-cinematic.webp and alfred-pennyworth-comic-portrait.webp into assets/
-       git add assets/
-       git commit -m "assets: add Joker and Alfred artwork"
-       git push origin main
+1. Keep the exact filenames above and validate the replacement:
 
-2. Verify (both must answer 200):
+       python tests/asset_tests.py
 
-       curl -I https://raw.githubusercontent.com/vk56de2019tt-create/batman-theme/main/assets/joker-gotham-cinematic.webp
-       curl -I https://raw.githubusercontent.com/vk56de2019tt-create/batman-theme/main/assets/alfred-pennyworth-comic-portrait.webp
+2. Commit and push the changed file to `main`, then verify the exact production URLs:
 
-3. Restart Discord (or just wait for BetterDiscord to reload the plugin). Nothing else to do.
+       python tests/asset_tests.py --live
+
+Both live URLs must answer HTTP 200 with `image/webp` and the complete local file bytes.
+No plugin update is needed because the plugin references these stable filenames.
 
 ALTERNATIVE LOCATION
 --------------------

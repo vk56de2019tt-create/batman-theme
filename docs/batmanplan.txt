@@ -208,7 +208,8 @@ PHASE 9 (appended) — TIME-LOCKED MODES, TRANSITIONS, SOUNDS, ALFRED NOTICES
 4. triggerBatSignal() and runCapeSweep() are transient, Web Animations API overlays using the hosted
    16:9 bat-signal SVG; both honour performance mode and prefers-reduced-motion, and are removed on teardown.
 5. playThemeSound() synthesizes short placeholder stings with the Web Audio API (no embedded audio
-   bytes): joker, catwoman, bat-signal, alfred. Volume and mute are preferences; Ctrl+Shift+M toggles mute.
+   bytes): joker, catwoman, bat-signal, alfred. Volume and mute are preferences; the mute shortcut
+   defaults to Ctrl+Shift+M and is rebindable in settings.
 6. showAlfredToast() replaces this plugin's own toasts only (Discord's notifications are untouched) with
    a dark/gold card showing the hosted Alfred portrait. Host.notify() delegates to it and falls back to
    the BetterDiscord toast when the option is off or the card cannot be built.
@@ -216,12 +217,11 @@ PHASE 9 (appended) — TIME-LOCKED MODES, TRANSITIONS, SOUNDS, ALFRED NOTICES
    validation, migration, and incremental-update handling.
 8. Settings gained "Time-locked modes" (status + 6-second previews) and "Transitions, sounds, and Alfred
    notices" (effects toggle, mute, volume, Alfred toggle) sections; diagnostics and teardown were updated.
-9. ASSET GAP: the Joker wallpaper, the Catwoman wallpaper and the Alfred portrait are not published
-   yet. Their URLs point at the assets/ folder of the Batman Theme repository itself
-   (vk56de2019tt-create/batman-theme/main/assets/...), so dropping the three files in there is enough
-   and needs no plugin update. Until then the wallpaper requests 404 (the previous wallpaper stays)
-   and the Alfred portrait hides itself (the notice card still works). assets/ASSETS.md lists the
-   exact filenames, the publish steps and the loader's image requirements.
+9. HOSTED ASSETS: the Joker wallpaper and Alfred portrait are committed under the repository's
+   assets/ folder and served from the stable URLs already used by the plugin
+   (vk56de2019tt-create/batman-theme/main/assets/...). Catwoman remains palette-only by design.
+   tests/asset_tests.py verifies the tracked files, static-WebP format, size and dimensions;
+   its --live mode verifies that the exact production URLs return the complete expected images.
 10. VERIFICATION (2026-12-08; Windows, Python 3.13.3, portable Node v22.23.5, Playwright 1.65.3 + bundled
     Chromium 158): static_checks.py PASS (all checks; requires a UTF-8 run and an LF checkout, otherwise the
     plan/baseline comparisons fail on line-ending conversion), lifecycle_tests.py 13/13,

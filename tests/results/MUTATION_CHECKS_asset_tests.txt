@@ -1,0 +1,47 @@
+# GENERATED 2026-12-11T01:52:48Z
+# Asset availability gate: fail-before / pass-after / live-publication evidence
+# Parent tested: ab7e8f8fd5da66a4bb8bd029e460dcd5ac6f65cc
+
+FAIL-BEFORE (parent commit; assets absent)
+$ py -3.13 tests/asset_tests.py
+PASS plugin references the published joker-gotham-cinematic.webp URL
+FAIL assets\joker-gotham-cinematic.webp is tracked by git
+FAIL joker-gotham-cinematic.webp exists  [FileNotFoundError(2, 'No such file or directory')]
+PASS plugin references the published alfred-pennyworth-comic-portrait.webp URL
+FAIL assets\alfred-pennyworth-comic-portrait.webp is tracked by git
+FAIL alfred-pennyworth-comic-portrait.webp exists  [FileNotFoundError(2, 'No such file or directory')]
+
+2/6 checks passed
+exit code: 1
+
+PASS-AFTER (local files committed)
+$ py -3.13 tests/asset_tests.py
+PASS plugin references the published joker-gotham-cinematic.webp URL
+PASS assets\joker-gotham-cinematic.webp is tracked by git
+PASS joker-gotham-cinematic.webp exists  [49440 bytes]
+PASS joker-gotham-cinematic.webp is a RIFF/WEBP file
+PASS joker-gotham-cinematic.webp is within the 8 MiB download limit
+PASS joker-gotham-cinematic.webp is static (not animated WebP)
+PASS joker-gotham-cinematic.webp has usable dimensions  [1463x820]
+PASS plugin references the published alfred-pennyworth-comic-portrait.webp URL
+PASS assets\alfred-pennyworth-comic-portrait.webp is tracked by git
+PASS alfred-pennyworth-comic-portrait.webp exists  [46492 bytes]
+PASS alfred-pennyworth-comic-portrait.webp is a RIFF/WEBP file
+PASS alfred-pennyworth-comic-portrait.webp is within the 8 MiB download limit
+PASS alfred-pennyworth-comic-portrait.webp is static (not animated WebP)
+PASS alfred-pennyworth-comic-portrait.webp has usable dimensions  [374x567]
+
+14/14 checks passed
+exit code: 0
+
+PASS-AFTER (production URLs after main commit 4656c8f31805bf72bc788d07e2e761349f1a22ef)
+$ py -3.13 tests/asset_tests.py --live
+PASS joker-gotham-cinematic.webp live URL returns HTTP 200  [status=200]
+PASS joker-gotham-cinematic.webp live URL returns image/webp  [content-type=image/webp]
+PASS joker-gotham-cinematic.webp live response is a complete static WebP  [49440 bytes sha256=8f0a85f3a751]
+PASS alfred-pennyworth-comic-portrait.webp live URL returns HTTP 200  [status=200]
+PASS alfred-pennyworth-comic-portrait.webp live URL returns image/webp  [content-type=image/webp]
+PASS alfred-pennyworth-comic-portrait.webp live response is a complete static WebP  [46492 bytes sha256=3f7491e47461]
+
+20/20 checks passed
+exit code: 0

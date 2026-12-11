@@ -37,6 +37,7 @@ run() {  # run <log-name> <command...>; RUN_LOG_FILE may override the result fil
 }
 run node_check            node --check src/dat-theme-batman.js
 run static_checks         python3 tests/static_checks.py
+run asset_tests           python3 tests/asset_tests.py
 run release_hygiene       python3 tests/release_hygiene_tests.py
 run scenario_matrix       python3 tests/run_matrix.py
 run lifecycle_tests       python3 tests/lifecycle_tests.py
