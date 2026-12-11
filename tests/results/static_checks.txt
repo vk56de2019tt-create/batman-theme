@@ -1,4 +1,4 @@
-# GENERATED 2026-12-11T02:16:49Z
+# GENERATED 2026-12-11T03:48:49Z
 $ python3 tests/static_checks.py
 
 PASS JS syntax valid (node --check)
@@ -63,9 +63,9 @@ PASS Mute shortcut is registered and removed with the runtime listeners
 PASS Effects and Alfred notices are cleaned up on teardown
 PASS Settings expose the locked modes, previews, volume, mute, effects and Alfred toggles
 PASS Plugin is presented as Batman Theme
-PASS Reported sizes are UTF-8 byte lengths and equal the on-disk sizes (not character counts)  [(340786, 340786, 391429, 391429)]
+PASS Reported sizes are UTF-8 byte lengths and equal the on-disk sizes (not character counts)  [(340786, 340786, 404104, 404104)]
 PASS Externalized intermediate is 340,786 bytes (SHA-256 verified above)  [340786]
 size  externalized intermediate: 340786 bytes (340731 characters)
-size  Batman plugin (current):   391429 bytes (391371 characters)   delta vs intermediate: +50643 bytes
-sha256 Batman plugin (current):  815f7e7bee140a9b8e308c98ee08cda2016cbcb10b51d3c33c9edaec02a80882
+size  Batman plugin (current):   404104 bytes (404048 characters)   delta vs intermediate: +63318 bytes
+sha256 Batman plugin (current):  1ad871e116869509503f7de83e924a2d9b9c2570b643192dc3815ee82fba3131
 exit code: 0

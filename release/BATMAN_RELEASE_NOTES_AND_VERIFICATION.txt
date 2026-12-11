@@ -2,8 +2,8 @@ Batman Theme - release notes and verification
 =============================================
 Version      : 4.2.1-beta.17.batman.4
 Plugin file  : dat-theme-batman.plugin.js (LF line endings)
-SHA-256      : 815f7e7bee140a9b8e308c98ee08cda2016cbcb10b51d3c33c9edaec02a80882
-Size         : 391,429 bytes
+SHA-256      : 1ad871e116869509503f7de83e924a2d9b9c2570b643192dc3815ee82fba3131
+Size         : 404,104 bytes
 Install to   : %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
 Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name unchanged on purpose,
                so existing settings survive the upgrade)
@@ -11,6 +11,15 @@ Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name uncha
 WHAT CHANGED IN THIS RELEASE
 -----------------------------
 0. Fixes and release hygiene in this build (batman.4)
+   - Custom wallpaper links now load in the actual Discord renderer. The renderer exposes
+     BetterDiscord's get()-only HTTPS transport but not Node's request()/dns modules, which
+     previously made every custom/Joker load fail before it reached the image. The adapter now
+     resolves A/AAAA records through trusted DNS-over-HTTPS, rejects private or unverifiable
+     answers, and passes only the vetted connection-time addresses to the HTTPS socket. Redirects
+     that the renderer follows without exposing each hop are refused instead of being accepted
+     silently; the existing manual redirect, MIME, image-dimension, 8 MiB and timeout checks stay
+     in force. A dedicated regression suite covers the observed renderer contract, DNS pinning,
+     private-address rejection, concealed redirects, transfer limits and timeouts.
    - The "Discard saved configuration and start fresh" confirmation now names the real default
      profile by reading it from the profile table, instead of a hard-coded name that could drift
      away from makeDefaultConfig().
@@ -122,6 +131,7 @@ VERIFICATION PERFORMED
 -----------------------
 node --check                     PASS
 tests/static_checks.py           PASS (all checks)
+tests/desktop_transport_tests.py PASS (15 checks; real get()-only renderer contract)
 tests/asset_tests.py             PASS 14/14; --live PASS 36/36 for all five runtime image URLs
 tests/release_hygiene_tests.py   PASS (all checks)
 tests/lifecycle_tests.py         PASS 13/13

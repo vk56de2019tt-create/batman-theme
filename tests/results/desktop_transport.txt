@@ -1,0 +1,19 @@
+# GENERATED 2026-12-11T03:48:49Z
+$ python3 tests/desktop_transport_tests.py
+
+PASS verified lookup returns IPv4 and IPv6 addresses
+PASS get()-only transport completes successfully
+PASS verified image bytes and MIME reach the caller
+PASS Node dns is never required in the renderer path
+PASS renderer requests disable pooled sockets and close each connection
+PASS verified lookup returns IPv4 and IPv6 addresses
+PASS a renderer exposing request() but no dns falls back to the verified get() path
+PASS a stalled renderer transport reaches the request timeout
+PASS private DNS answers fail closed
+PASS redirect status and Location remain visible to the redirect policy
+PASS automatic same-host redirects fail closed when their hop is concealed
+PASS automatic cross-host redirects fail closed before resolving the new host
+PASS declared downloads above 8 MiB are rejected
+PASS transferred bodies above 8 MiB are rejected
+PASS DNS-over-HTTPS falls back to the second trusted resolver
+exit code: 0

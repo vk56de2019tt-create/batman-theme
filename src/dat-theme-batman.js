@@ -585,12 +585,283 @@ function createDesktopHttpRequest(options, nodeRequire) {
   if (typeof nodeRequire === 'function') {
     try {
       httpsModule = nodeRequire('https');
-      dnsModule = nodeRequire('dns');
     } catch (error) {
-      throw new Error('BetterDiscord HTTPS/DNS verification support failed to load: ' + String(error && error.message || error));
+      throw new Error('BetterDiscord HTTPS support failed to load: ' + String(error && error.message || error));
     }
   }
+  if (httpsModule && typeof httpsModule.request === 'function') {
+    if (typeof nodeRequire === 'function') {
+      try {
+        dnsModule = nodeRequire('dns');
+      } catch (error) {
+        if (!httpsModule || typeof httpsModule.get !== 'function') {
+          throw new Error('BetterDiscord DNS verification support failed to load: ' + String(error && error.message || error));
+        }
+        dnsModule = null;
+      }
+    }
+    if (dnsModule) return createBetterDiscordHttpRequest(httpsModule, options, dnsModule);
+  }
+  // BetterDiscord's Electron renderer exposes an HTTPS transport with get(),
+  // but not Node's request()/dns modules. Adapt that transport without
+  // weakening the verified-DNS and redirect checks performed above.
+  if (httpsModule && typeof httpsModule.get === 'function') {
+    return createBetterDiscordHttpRequest(createRendererHttpsRequestModule(httpsModule), options, createRendererDnsModule(resolveWallpaperAddressesOverHttps));
+  }
   return createBetterDiscordHttpRequest(httpsModule, options, dnsModule);
+}
+
+const WALLPAPER_DOH_TIMEOUT_MS = 2500;
+const WALLPAPER_DOH_ENDPOINTS = [
+  'https://dns.google/resolve',
+  'https://cloudflare-dns.com/dns-query'
+];
+
+async function queryWallpaperDnsOverHttps(hostname, type) {
+  const fetchFunction = typeof globalThis !== 'undefined' && typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null;
+  if (!fetchFunction) throw new Error('DNS-over-HTTPS verification is unavailable; external wallpaper loading is disabled.');
+  let lastError = null;
+  for (let i = 0; i < WALLPAPER_DOH_ENDPOINTS.length; i++) {
+    const endpoint = WALLPAPER_DOH_ENDPOINTS[i];
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    let timer = 0;
+    try {
+      const query = endpoint + '?name=' + encodeURIComponent(hostname) + '&type=' + type;
+      const requestOptions = {
+        method: 'GET', credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
+        headers: { Accept: 'application/dns-json' }
+      };
+      if (controller) requestOptions.signal = controller.signal;
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(function () {
+          if (controller) { try { controller.abort(); } catch (_) {} }
+          reject(new Error('DNS-over-HTTPS lookup timed out.'));
+        }, WALLPAPER_DOH_TIMEOUT_MS);
+      });
+      const response = await Promise.race([fetchFunction(query, requestOptions), timeout]);
+      if (!response || !response.ok) throw new Error('DNS-over-HTTPS lookup returned HTTP ' + Number(response && response.status || 0) + '.');
+      const contentType = String(response.headers && response.headers.get && response.headers.get('content-type') || '').toLowerCase();
+      if (contentType && contentType.indexOf('json') === -1) throw new Error('DNS-over-HTTPS lookup returned an unexpected content type.');
+      const payload = await response.json();
+      if (!payload || Number(payload.Status) !== 0) throw new Error('DNS-over-HTTPS lookup did not return a successful DNS answer.');
+      const answers = Array.isArray(payload.Answer) ? payload.Answer : [];
+      const addresses = [];
+      answers.forEach(function (answer) {
+        const answerType = Number(answer && answer.type);
+        if (answerType !== 1 && answerType !== 28) return;
+        const address = String(answer && answer.data || '');
+        const family = answerType === 1 ? 4 : 6;
+        if (!isPublicWallpaperAddress(address, family)) throw new Error('Wallpaper hostname resolved to a non-public or unverifiable IP address.');
+        addresses.push({ address: address, family: family });
+      });
+      return addresses;
+    } catch (error) {
+      lastError = error;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+  throw lastError || new Error('DNS-over-HTTPS lookup failed.');
+}
+
+async function resolveWallpaperAddressesOverHttps(hostname) {
+  const normalizedHostname = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  if (isBlockedDesktopWallpaperHostname(normalizedHostname)) {
+    throw new Error('Wallpaper hostname is not eligible for public DNS verification.');
+  }
+  const results = await Promise.all([queryWallpaperDnsOverHttps(normalizedHostname, 1), queryWallpaperDnsOverHttps(normalizedHostname, 28)]);
+  const addresses = [];
+  const seen = Object.create(null);
+  results.forEach(function (list) {
+    list.forEach(function (item) {
+      const key = String(item.family) + ':' + String(item.address);
+      if (!seen[key]) { seen[key] = true; addresses.push({ address: item.address, family: item.family }); }
+    });
+  });
+  if (!addresses.length) throw new Error('Wallpaper hostname did not resolve to a public IPv4 or IPv6 address.');
+  addresses.sort(function (a, b) { return a.family - b.family; });
+  return addresses;
+}
+
+function createRendererDnsModule(resolveAddresses) {
+  return {
+    lookup: function (hostname, options, callback) {
+      if (typeof options === 'function') {
+        callback = options;
+        options = {};
+      }
+      let settled = false;
+      const finish = function (error, addresses, address, family) {
+        if (settled) return;
+        settled = true;
+        if (error) callback(error);
+        else if (addresses) callback(null, addresses);
+        else callback(null, address, family);
+      };
+      Promise.resolve().then(function () { return resolveAddresses(hostname); }).then(function (addresses) {
+        if (!Array.isArray(addresses) || !addresses.length) throw new Error('Wallpaper hostname did not resolve to a public IP address.');
+        const first = addresses[0];
+        if (options && options.all) finish(null, addresses);
+        else finish(null, null, first.address, first.family);
+      }, function (error) {
+        finish(error || new Error('Wallpaper DNS verification failed.'));
+      });
+    }
+  };
+}
+
+function createRendererHttpsRequestModule(httpsGetModule) {
+  return {
+    request: function (target, requestOptions, callback) {
+      let transport = null;
+      let destroyed = false;
+      let ended = false;
+      let timeoutId = 0;
+      let timeoutMs = 0;
+      let timeoutHandler = null;
+      let errorHandler = null;
+      const chunks = [];
+      let loaded = 0;
+      const maxBytes = 8 * 1024 * 1024;
+      const expectedHostname = String(target && target.hostname || '').toLowerCase().replace(/\.$/, '');
+      const originalLookup = requestOptions && requestOptions.lookup;
+      let lookupCount = 0;
+
+      const clearTimeoutTimer = function () {
+        if (timeoutId) clearTimeout(timeoutId);
+        timeoutId = 0;
+      };
+      const removeTransportListeners = function () {
+        if (!transport) return;
+        try {
+          if (typeof transport.off === 'function') {
+            transport.off('data', onTransportData);
+            transport.off('end', onTransportEnd);
+            transport.off('error', onTransportError);
+          } else if (typeof transport.removeListener === 'function') {
+            transport.removeListener('data', onTransportData);
+            transport.removeListener('end', onTransportEnd);
+            transport.removeListener('error', onTransportError);
+          }
+        } catch (_) {}
+      };
+
+      const guardedOptions = Object.assign({}, requestOptions || {});
+      guardedOptions.headers = Object.assign({}, requestOptions && requestOptions.headers || {}, { Connection: 'close' });
+      // Disable pooled sockets so every redirect hop must perform a fresh,
+      // connection-time DNS lookup. The lookup guard below then rejects any
+      // automatic redirect that BetterDiscord tries to conceal from us.
+      guardedOptions.agent = false;
+      guardedOptions.lookup = function (hostname, lookupOptions, lookupCallback) {
+        if (typeof lookupOptions === 'function') {
+          lookupCallback = lookupOptions;
+          lookupOptions = {};
+        }
+        const normalizedHostname = String(hostname || '').toLowerCase().replace(/\.$/, '');
+        if (!expectedHostname || normalizedHostname !== expectedHostname) {
+          lookupCallback(new Error('Wallpaper redirect hostname could not be verified; refusing the automatic redirect.'));
+          return;
+        }
+        lookupCount++;
+        if (lookupCount > 1) {
+          lookupCallback(new Error('Wallpaper redirect was not exposed by the desktop transport and cannot be verified; refusing the automatic redirect.'));
+          return;
+        }
+        if (typeof originalLookup !== 'function') {
+          lookupCallback(new Error('Wallpaper DNS verification is unavailable; external wallpaper loading is disabled.'));
+          return;
+        }
+        originalLookup(hostname, lookupOptions, lookupCallback);
+      };
+
+      const onTransportData = function (chunk) {
+        if (destroyed || ended) return;
+        let bytes = null;
+        if (chunk instanceof Uint8Array) bytes = chunk;
+        else if (chunk instanceof ArrayBuffer) bytes = new Uint8Array(chunk);
+        else if (ArrayBuffer.isView(chunk)) bytes = new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength);
+        else if (typeof chunk === 'string') bytes = new TextEncoder().encode(chunk);
+        if (!bytes || !bytes.length || loaded >= maxBytes + 1) return;
+        const remaining = maxBytes + 1 - loaded;
+        const exact = bytes.length > remaining ? bytes.subarray(0, remaining) : bytes;
+        chunks.push(exact);
+        loaded += exact.length;
+      };
+
+      const onTransportEnd = function (status) {
+        if (destroyed || ended) return;
+        ended = true;
+        clearTimeoutTimer();
+        if (!status || !Number.isFinite(Number(status.statusCode))) {
+          if (errorHandler) errorHandler(new Error('The BetterDiscord HTTPS transport did not expose a response status.'));
+          return;
+        }
+        const listeners = Object.create(null);
+        const response = {
+          statusCode: Number(status.statusCode),
+          statusMessage: String(status.statusMessage || ''),
+          headers: status.headers || {},
+          complete: true,
+          destroyed: false,
+          on: function (event, handler) { (listeners[event] || (listeners[event] = [])).push(handler); return response; },
+          emit: function (event) {
+            const args = Array.prototype.slice.call(arguments, 1);
+            (listeners[event] || []).forEach(function (handler) { handler.apply(response, args); });
+          },
+          destroy: function () { response.destroyed = true; response.complete = false; }
+        };
+        try { callback(response); }
+        catch (error) { if (errorHandler) errorHandler(error); return; }
+        if (response.destroyed) return;
+        chunks.forEach(function (chunk) { if (!response.destroyed) response.emit('data', chunk); });
+        if (!response.destroyed) response.emit('end');
+      };
+
+      const onTransportError = function (error) {
+        if (destroyed || ended) return;
+        ended = true;
+        clearTimeoutTimer();
+        if (errorHandler) errorHandler(error || new Error('The BetterDiscord HTTPS request failed.'));
+      };
+
+      const request = {
+        on: function (event, handler) { if (event === 'error') errorHandler = handler; return request; },
+        setTimeout: function (milliseconds, handler) {
+          clearTimeoutTimer();
+          timeoutMs = Math.max(0, Number(milliseconds) || 0);
+          timeoutHandler = typeof handler === 'function' ? handler : null;
+          if (timeoutMs > 0 && timeoutHandler) {
+            timeoutId = setTimeout(function () {
+              timeoutId = 0;
+              if (timeoutHandler) timeoutHandler();
+            }, timeoutMs);
+          }
+          return request;
+        },
+        end: function () {
+          try {
+            const url = target && target.href ? target.href : String(target || '');
+            transport = httpsGetModule.get(url, guardedOptions, function () {});
+            if (!transport || typeof transport.on !== 'function') throw new Error('The BetterDiscord HTTPS transport is unavailable.');
+            transport.on('data', onTransportData);
+            transport.on('end', onTransportEnd);
+            transport.on('error', onTransportError);
+          } catch (error) {
+            ended = true;
+            clearTimeoutTimer();
+            if (errorHandler) errorHandler(error);
+          }
+        },
+        destroy: function () {
+          destroyed = true;
+          clearTimeoutTimer();
+          removeTransportListeners();
+          chunks.length = 0;
+        }
+      };
+      return request;
+    }
+  };
 }
 
 // Wallpaper URLs are user-selected. The desktop adapter uses HTTPS-only requests
@@ -4250,7 +4521,7 @@ code.inline, .hljs, pre code {
       'Configuration quarantine: ' + (configLoadQuarantine.length ? configLoadQuarantine.map(function (item) { return item.path + ' — ' + item.reason; }).join(' | ') : 'none'),
       'Quarantined configuration records: ' + configLoadQuarantine.length,
       'External Google Fonts: ' + (appConfig.preferences.loadGoogleFonts === true ? 'enabled (contacts Google)' : 'disabled (local fallback)'),
-      'Wallpaper policy: HTTPS public DNS names only; IP literals/local suffixes/nonstandard ports blocked; up to 3 individually verified redirects; anonymous/no-credentials requests; 8 MiB transfer cap; 8,192 px per side and 16 MP declared-image limit; 15-second total load limit. Animated PNG/GIF/WebP, AVIF sequences, and AVIF grid/overlay/identity-derived items are rejected. AVIF size checks use declared ispe container properties; AV1 coded sequence headers are not independently parsed, so this is not a complete guarantee of decoder allocation for hostile AVIF files. DNS answers are checked at connection lookup and only vetted results are passed to the HTTPS socket; Electron lookup support still needs live verification.',
+      'Wallpaper policy: HTTPS public DNS names only; IP literals/local suffixes/nonstandard ports blocked; up to 3 individually verified redirects; anonymous/no-credentials requests; 8 MiB transfer cap; 8,192 px per side and 16 MP declared-image limit; 15-second total load limit. Animated PNG/GIF/WebP, AVIF sequences, and AVIF grid/overlay/identity-derived items are rejected. AVIF size checks use declared ispe container properties; AV1 coded sequence headers are not independently parsed, so this is not a complete guarantee of decoder allocation for hostile AVIF files. DNS answers are checked through trusted DNS-over-HTTPS and only vetted results are passed to the HTTPS socket; live Discord verification confirmed the renderer lookup path. Redirects that the runtime follows without exposing each hop are refused.',
       'Observers: ' + observers,
       'Selector matches:', selectorLines.join('\n'),
       'Managed styles:', styleLines.join('\n'),
@@ -4559,7 +4830,7 @@ code.inline, .hljs, pre code {
          <div class="dt-section"><h3>Contextual customization</h3><p id="dt-context-assignment-label" class="dt-small"></p><div class="dt-grid"><label class="dt-field">Assigned base profile<select id="dt-context-profile"></select></label></div><label class="dt-field">Sparse overrides JSON<textarea id="dt-context-overrides" rows="5" spellcheck="false" placeholder='{"colors":{"accent":"#4a73c6"},"veil":{"chat":0.4},"wallpaper":{"dim":0.2}}'></textarea></label><p class="dt-small">Only supplied fields replace the assigned profile. Allowed sections: colors, veil, wallpaper. Leave overrides as {} for none. Server profiles inherit across channels, threads, forums, voice, and stage views; DM profiles use the conversation channel ID.</p><div class="dt-actions"><button id="dt-context-save" type="button">Save context assignment</button><button id="dt-context-remove" type="button">Remove assignment</button></div><p id="dt-context-warning" class="dt-small dt-warning" role="status"></p></div>
         <div class="dt-section"><h3>Profile share codes</h3><div class="dt-actions"><button id="dt-share-create" type="button">Create code for editor profile</button></div><label class="dt-field">Share code output<input id="dt-share-output" type="text" readonly></label><label class="dt-field">Paste a dtp1: share code<textarea id="dt-share-input" rows="3" spellcheck="false"></textarea></label><div class="dt-actions"><button id="dt-share-preview" type="button">Validate and preview</button><button id="dt-share-import" type="button" disabled>Import profile</button></div><label class="dt-field"><span><input id="dt-share-allow-wallpaper" type="checkbox"> Allow this import to use and load its wallpaper URL</span></label><p id="dt-share-preview-text" class="dt-small" aria-live="polite">Share codes contain no account, guild, channel, or assignment data. Wallpaper URLs are never fetched during validation or preview.</p></div>
         <div class="dt-section"><h3>Colors</h3><div class="dt-grid" id="dt-colors"></div><p class="dt-small" id="dt-contrast" aria-live="polite"></p><div id="dt-contrast-matrix"></div><div id="dt-preview" style="margin-top:10px;padding:14px;border-radius:10px;border:1px solid #bdc9da"><strong>Preview message</strong><p>This is an example of profile text and surface colors.</p><button type="button">Accent button</button></div><p class="dt-small">Contrast feedback covers known solid color pairs only. Text over arbitrary wallpaper images is not measured.</p></div>
-        <div class="dt-section"><h3>Wallpaper</h3><label class="dt-field">Direct HTTPS image URL<input id="dt-wallpaper-url" type="url" placeholder="https://example.com/background.jpg" autocomplete="url"></label><p id="dt-wallpaper-url-status" class="dt-small" aria-live="polite"></p><div class="dt-actions" style="margin-top:10px"><button id="dt-wallpaper-apply" type="button">Apply image link</button><button id="dt-wallpaper-cancel" type="button" disabled>Cancel loading</button><button id="dt-wallpaper-reset" type="button">Use profile default background</button></div><p class="dt-small">Use a direct HTTPS image link, not a webpage. Desktop wallpaper requests use HTTPS without Discord account cookies or referrer headers. Redirects are not followed automatically; each destination is checked before the next request. Public-looking HTTPS hostnames only; IP literals, local/reserved names, nonstandard ports, unsafe redirects, and more than three redirect hops are rejected. DNS rebinding mitigation: all DNS answers are checked for public IPv4/IPv6 addresses and only the vetted result is passed to the HTTPS socket. This still depends on the desktop runtime honoring Node’s lookup option; live host verification is pending. Downloads are limited to 8 MB. Static PNG, single-frame GIF, non-animated WebP, BMP, JPEG and eligible AVIF are supported. Animated PNG/APNG, multi-frame GIF, animated WebP, AVIF sequences, and AVIF grid/overlay/identity-derived images are rejected before browser decoding. Image limits are 8,192 pixels per side and 16 megapixels. AVIF limits are based on declared ispe container dimensions; the AV1 coded sequence header is not independently parsed, so malicious AVIF streams may not be fully bounded by this metadata check. The desktop build does not use a direct-image fallback if Blob loading is blocked by Discord CSP. If the desktop HTTPS adapter is unavailable or safety checks fail, the previous wallpaper stays in place. Each load has a 15-second total limit and can be cancelled.</p><div class="dt-grid" id="dt-wallpaper-controls"></div><div class="dt-grid" id="dt-veils"></div></div>
+        <div class="dt-section"><h3>Wallpaper</h3><label class="dt-field">Direct HTTPS image URL<input id="dt-wallpaper-url" type="url" placeholder="https://example.com/background.jpg" autocomplete="url"></label><p id="dt-wallpaper-url-status" class="dt-small" aria-live="polite"></p><div class="dt-actions" style="margin-top:10px"><button id="dt-wallpaper-apply" type="button">Apply image link</button><button id="dt-wallpaper-cancel" type="button" disabled>Cancel loading</button><button id="dt-wallpaper-reset" type="button">Use profile default background</button></div><p class="dt-small">Use a direct HTTPS image link, not a webpage. Desktop wallpaper requests use HTTPS without Discord account cookies or referrer headers. Redirects are not followed automatically; each destination is checked before the next request. Public-looking HTTPS hostnames only; IP literals, local/reserved names, nonstandard ports, unsafe redirects, and more than three redirect hops are rejected. DNS rebinding mitigation: all DNS answers are checked for public IPv4/IPv6 addresses and only the vetted result is passed to the HTTPS socket. Live Discord verification confirmed that the renderer honors this lookup option. Redirects that the desktop runtime follows without exposing each hop are refused rather than followed. Downloads are limited to 8 MB. Static PNG, single-frame GIF, non-animated WebP, BMP, JPEG and eligible AVIF are supported. Animated PNG/APNG, multi-frame GIF, animated WebP, AVIF sequences, and AVIF grid/overlay/identity-derived images are rejected before browser decoding. Image limits are 8,192 pixels per side and 16 megapixels. AVIF limits are based on declared ispe container dimensions; the AV1 coded sequence header is not independently parsed, so malicious AVIF streams may not be fully bounded by this metadata check. The desktop build does not use a direct-image fallback if Blob loading is blocked by Discord CSP. If the desktop HTTPS adapter is unavailable or safety checks fail, the previous wallpaper stays in place. Each load has a 15-second total limit and can be cancelled.</p><div class="dt-grid" id="dt-wallpaper-controls"></div><div class="dt-grid" id="dt-veils"></div></div>
         <div class="dt-section"><h3>Backup and restore</h3><div class="dt-actions"><button id="dt-export" type="button">Export configuration JSON</button><label class="dt-field">Import JSON<input id="dt-import" type="file" accept="application/json,.json"></label><button id="dt-restore-backup" type="button">Restore pre-import backup</button></div><p class="dt-small">Exports include profiles, preferences, and assignments. Wallpaper URLs are included; external image files are not downloaded.</p><div id="dt-config-recovery" hidden><p id="dt-config-recovery-message" class="dt-warning" role="status"></p><div class="dt-actions"><button id="dt-export-recovery" type="button">Export original recovery copy</button><button id="dt-restore-load-recovery" type="button">Attempt to restore original copy</button><button id="dt-discard-config" type="button">Discard saved configuration and start fresh</button></div></div></div>
         <div class="dt-section"><h3>External fonts</h3><p id="dt-fonts-migration-notice" class="dt-small dt-warning" hidden>External fonts are now opt-in. If typography changed after updating, enable Load Google Fonts below. Otherwise Batman Theme uses local fallback fonts. <button id="dt-fonts-notice-dismiss" type="button">Dismiss</button></p><label class="dt-field"><span><input id="dt-google-fonts" type="checkbox"> Load Google Fonts</span></label><p class="dt-small">Disabled by default. When enabled, Discord contacts fonts.googleapis.com and fonts.gstatic.com for Zen Maru Gothic, DM Mono, and Fraunces. Otherwise Batman Theme uses the local fallback font stack.</p></div>
         <div class="dt-section"><h3>Performance</h3><label class="dt-field"><span><input id="dt-performance-mode" type="checkbox"> Performance mode</span></label><p class="dt-small">Disables optional blur and decorative transitions. Accent-colored text outlines, core colors, badges, mentions, and wallpaper remain active.</p></div>

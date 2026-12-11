@@ -1,4 +1,4 @@
-# GENERATED 2026-12-11T02:16:49Z
+# GENERATED 2026-12-11T03:48:49Z
 $ python3 tests/alfred_tests.py
 
 PASS A6 the notice card is marked as a status region  [[{'role': 'status', 'severity': 'warning', 'badge': 'Warning', 'text': 'A warning, sir.', 'background': 'rgba(var(--dt-elevated-rgb, 12,14,18), 0.94)', 'border': '1px solid rgba(201, 164, 0, 0.65)', 'stroke': '0.2px rgb(201, 164, 0)', 'portrait': 'none'}, {'role': 'status', 'severity': 'error', 'badge': 'Alert', 'text': 'Something failed.', 'background': 'rgba(var(--dt-elevated-rgb, 12,14,18), 0.94)', 'border': '1px solid rgba(201, 164, 0, 0.65)', 'stroke': '0.2px rgb(201, 164, 0)', 'portrait': 'none'}, {'role': 'status', 'severity': 'info', 'badge': 'Notice', 'text': 'Plain notice.', 'background': 'rgba(var(--dt-elevated-rgb, 12,14,18), 0.94)', 'border': '1px solid rgba(201, 164, 0, 0.65)', 'stroke': '0.2px rgb(201, 164, 0)', 'portrait': 'none'}]]
