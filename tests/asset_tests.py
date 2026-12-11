@@ -28,6 +28,26 @@ ASSETS = {
         "maximum_pixels": 16_000_000,
     },
 }
+REMOTE_ASSETS = {
+    "batman-moon.webp": {
+        "url": "https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/d4d028b5f04e0ca1b3c7f6ef30c8772ee18e6ffc/batman-moon.webp",
+        "content_type": "image/webp",
+        "magic": b"RIFF",
+        "maximum_bytes": 8 * 1024 * 1024,
+    },
+    "desktop.jpeg": {
+        "url": "https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/desktop.jpeg",
+        "content_type": "image/jpeg",
+        "magic": b"\xff\xd8",
+        "maximum_bytes": 8 * 1024 * 1024,
+    },
+    "bat-signal-flash-16x9.svg": {
+        "url": "https://raw.githubusercontent.com/vk56de2019tt-create/discord-bg/main/bat-signal-flash-16x9.svg",
+        "content_type": "image/svg+xml",
+        "magic": b"<svg",
+        "maximum_bytes": 1024 * 1024,
+    },
+}
 MAX_DOWNLOAD_BYTES = 8 * 1024 * 1024
 MAX_DIMENSION = 8192
 
@@ -123,6 +143,29 @@ def validate_live(name: str, url: str, local: bytes) -> None:
     check(f"{name} live response is a complete static WebP", data == local, f"{len(data)} bytes sha256={hashlib.sha256(data).hexdigest()[:12]}")
 
 
+def validate_remote_only(name: str, spec: dict[str, object]) -> None:
+    url = str(spec["url"])
+    request = urllib.request.Request(url, headers={"User-Agent": "Batman-Theme-asset-check/1.0"})
+    maximum_bytes = int(spec["maximum_bytes"])
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            data = response.read(maximum_bytes + 1)
+            status = getattr(response, "status", response.getcode())
+            content_type = response.headers.get_content_type()
+    except Exception as error:
+        check(f"{name} live URL is reachable", False, repr(error))
+        return
+    check(f"{name} live URL returns HTTP 200", status == 200, f"status={status}")
+    check(f"{name} live URL has the expected content type", content_type == spec["content_type"], f"content-type={content_type}")
+    check(f"{name} live response is non-empty and within its size limit", 0 < len(data) <= maximum_bytes, f"{len(data)} bytes")
+    magic = bytes(spec["magic"])
+    has_signature = data.startswith(magic) or (name.endswith(".svg") and magic in data[:1024])
+    check(f"{name} live response has the expected file signature", has_signature, f"prefix={data[:12].hex()}")
+    if name.endswith(".webp"):
+        dimensions = webp_dimensions(data)
+        check(f"{name} live response is a valid static WebP", dimensions is not None and not is_animated_webp(data), f"{dimensions[0]}x{dimensions[1]}" if dimensions else "unreadable")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true", help="also fetch the exact production URLs")
@@ -141,6 +184,10 @@ def main() -> int:
         data = validate_local(path, spec)
         if args.live and data is not None:
             validate_live(name, str(spec["url"]), data)
+    if args.live:
+        for name, spec in REMOTE_ASSETS.items():
+            check(f"plugin references the hosted {name} URL", str(spec["url"]) in plugin)
+            validate_remote_only(name, spec)
 
     failed = [name for name, passed, _ in results if not passed]
     print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")

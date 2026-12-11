@@ -221,13 +221,15 @@ PHASE 9 (appended) — TIME-LOCKED MODES, TRANSITIONS, SOUNDS, ALFRED NOTICES
    assets/ folder and served from the stable URLs already used by the plugin
    (vk56de2019tt-create/batman-theme/main/assets/...). Catwoman remains palette-only by design.
    tests/asset_tests.py verifies the tracked files, static-WebP format, size and dimensions;
-   its --live mode verifies that the exact production URLs return the complete expected images.
-10. VERIFICATION (2026-12-08; Windows, Python 3.13.3, portable Node v22.23.5, Playwright 1.65.3 + bundled
-    Chromium 158): static_checks.py PASS (all checks; requires a UTF-8 run and an LF checkout, otherwise the
-    plan/baseline comparisons fail on line-ending conversion), lifecycle_tests.py 13/13,
-    cancellation_tests.py 47/47, profile_cancel_tests.py 63/63, run_matrix.py 28/28, viewport_check.py PASS,
-    plus four purpose-built harnesses (locked-window resolution, Web Audio stingers, bat-signal/cape effects,
-    Alfred toast) PASS.
+   its --live mode verifies all five runtime image URLs and their response formats.
+10. VERIFICATION (2026-12-11 integrated run; Windows, Python 3.13.3, portable Node v22.23.5,
+     Playwright 1.65.3 + bundled Chromium 158): all 16 integrated suites exited 0. This includes
+     static_checks.py, release_hygiene_tests.py 15/15, run_matrix.py 28/28, lifecycle_tests.py 13/13,
+     audio_lifecycle_tests.py 7/7, effects_tests.py 5/5, dst_tests.py 9/9, alfred_tests.py 16/16,
+     contrast_tests.py 7/7, shortcut_config_tests.py 9/9, cancellation_tests.py 47/47,
+     profile_cancel_tests.py 63/63, viewport_check.py, perf_budget.py 18/18 and asset_tests.py 14/14.
+     The live asset mode additionally verified all five runtime image URLs (36/36 checks). Raw output
+     is in tests/results/.
 11. TEST CONTRACT CHANGE: the appearance controller's timer for the next automatic window boundary is a
     legitimate long timer while the theme runs, so the cancellation/profile suites now assert 0 outstanding
     timers after disable/pagehide/stop instead of comparing against the idle-running count.

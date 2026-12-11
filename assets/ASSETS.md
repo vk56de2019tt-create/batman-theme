@@ -2,7 +2,7 @@ Batman Theme - asset manifest
 =============================
 
 The plugin never embeds image bytes. Every wallpaper, overlay and portrait is loaded over
-HTTPS from a separate repository, so the images can be replaced without shipping a new
+HTTPS from a controlled asset location, so the images can be replaced without shipping a new
 plugin build.
 
 WHERE EACH ASSET LIVES
@@ -34,8 +34,8 @@ HOW THE PLUGIN REFERENCES THEM
     const ALFRED_PORTRAIT_URL    = '.../batman-theme/main/assets/alfred-pennyworth-comic-portrait.webp';
 
 The Batman wallpaper is pinned to a full commit SHA so the displayed image cannot change
-without a plugin update. The rest use the `main` branch, so pushing the missing files makes
-them work immediately with no plugin update.
+without a plugin update. The remaining assets use the `main` branch, so a published replacement
+takes effect immediately with no plugin update.
 
 PUBLISHING OR REPLACING THE FILES
 --------------------------------
@@ -50,7 +50,7 @@ To replace either image later:
 
        python tests/asset_tests.py --live
 
-Both live URLs must answer HTTP 200 with `image/webp` and the complete local file bytes.
+The live check must pass all five runtime image URLs, including the two repository-hosted files.
 No plugin update is needed because the plugin references these stable filenames.
 
 ALTERNATIVE LOCATION

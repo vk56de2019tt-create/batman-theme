@@ -59,7 +59,7 @@ tests/                       the verification suite (see below)
 VERIFICATION
 ------------
 tests/static_checks.py        static contract checks (run from an LF checkout, PYTHONUTF8=1)
-tests/asset_tests.py          local artwork format checks; --live also checks production URLs
+tests/asset_tests.py          local artwork checks; --live checks all five runtime image URLs
 tests/lifecycle_tests.py      disable/re-enable wallpaper race, in real Chromium
 tests/cancellation_tests.py   request/decode cancellation and timer release
 tests/profile_cancel_tests.py profile switches, pagehide and teardown

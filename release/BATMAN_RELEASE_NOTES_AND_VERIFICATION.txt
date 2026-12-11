@@ -67,8 +67,9 @@ WHAT CHANGED IN THIS RELEASE
    - Hosted artwork is now actually published: the Joker wallpaper (1463x820) and Alfred portrait
      (374x567) are committed under assets/ and served from the stable URLs already used by the
      plugin. A deterministic asset suite verifies the tracked files, WebP signatures, static-frame
-     format, size and dimensions; its --live mode verifies that the production URLs return the
-     complete expected images.
+     format, size and dimensions; its --live mode verifies all five runtime image URLs, including
+     the pinned Batman wallpaper, legacy light wallpaper, bat-signal overlay and repository-hosted
+     Joker/Alfred files.
 
 1. Automatic, hard-locked time windows
    - Catwoman runs automatically from 00:00 to 01:00 local time.
@@ -121,7 +122,7 @@ VERIFICATION PERFORMED
 -----------------------
 node --check                     PASS
 tests/static_checks.py           PASS (all checks)
-tests/asset_tests.py             PASS 14/14 (--live also verified after publication)
+tests/asset_tests.py             PASS 14/14; --live PASS 36/36 for all five runtime image URLs
 tests/release_hygiene_tests.py   PASS (all checks)
 tests/lifecycle_tests.py         PASS 13/13
 tests/cancellation_tests.py      PASS 47/47

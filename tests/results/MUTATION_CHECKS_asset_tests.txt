@@ -34,14 +34,44 @@ PASS alfred-pennyworth-comic-portrait.webp has usable dimensions  [374x567]
 14/14 checks passed
 exit code: 0
 
-PASS-AFTER (production URLs after main commit 4656c8f31805bf72bc788d07e2e761349f1a22ef)
+PASS-AFTER (all production URLs after main commit 4656c8f31805bf72bc788d07e2e761349f1a22ef)
 $ py -3.13 tests/asset_tests.py --live
+PASS plugin references the published joker-gotham-cinematic.webp URL
+PASS assets\joker-gotham-cinematic.webp is tracked by git
+PASS joker-gotham-cinematic.webp exists  [49440 bytes]
+PASS joker-gotham-cinematic.webp is a RIFF/WEBP file
+PASS joker-gotham-cinematic.webp is within the 8 MiB download limit
+PASS joker-gotham-cinematic.webp is static (not animated WebP)
+PASS joker-gotham-cinematic.webp has usable dimensions  [1463x820]
 PASS joker-gotham-cinematic.webp live URL returns HTTP 200  [status=200]
 PASS joker-gotham-cinematic.webp live URL returns image/webp  [content-type=image/webp]
 PASS joker-gotham-cinematic.webp live response is a complete static WebP  [49440 bytes sha256=8f0a85f3a751]
+PASS plugin references the published alfred-pennyworth-comic-portrait.webp URL
+PASS assets\alfred-pennyworth-comic-portrait.webp is tracked by git
+PASS alfred-pennyworth-comic-portrait.webp exists  [46492 bytes]
+PASS alfred-pennyworth-comic-portrait.webp is a RIFF/WEBP file
+PASS alfred-pennyworth-comic-portrait.webp is within the 8 MiB download limit
+PASS alfred-pennyworth-comic-portrait.webp is static (not animated WebP)
+PASS alfred-pennyworth-comic-portrait.webp has usable dimensions  [374x567]
 PASS alfred-pennyworth-comic-portrait.webp live URL returns HTTP 200  [status=200]
 PASS alfred-pennyworth-comic-portrait.webp live URL returns image/webp  [content-type=image/webp]
 PASS alfred-pennyworth-comic-portrait.webp live response is a complete static WebP  [46492 bytes sha256=3f7491e47461]
+PASS plugin references the hosted batman-moon.webp URL
+PASS batman-moon.webp live URL returns HTTP 200  [status=200]
+PASS batman-moon.webp live URL has the expected content type  [content-type=image/webp]
+PASS batman-moon.webp live response is non-empty and within its size limit  [11644 bytes]
+PASS batman-moon.webp live response has the expected file signature  [prefix=52494646742d000057454250]
+PASS batman-moon.webp live response is a valid static WebP  [738x414]
+PASS plugin references the hosted desktop.jpeg URL
+PASS desktop.jpeg live URL returns HTTP 200  [status=200]
+PASS desktop.jpeg live URL has the expected content type  [content-type=image/jpeg]
+PASS desktop.jpeg live response is non-empty and within its size limit  [510848 bytes]
+PASS desktop.jpeg live response has the expected file signature  [prefix=ffd8ffe000104a4649460001]
+PASS plugin references the hosted bat-signal-flash-16x9.svg URL
+PASS bat-signal-flash-16x9.svg live URL returns HTTP 200  [status=200]
+PASS bat-signal-flash-16x9.svg live URL has the expected content type  [content-type=image/svg+xml]
+PASS bat-signal-flash-16x9.svg live response is non-empty and within its size limit  [4261 bytes]
+PASS bat-signal-flash-16x9.svg live response has the expected file signature  [prefix=3c3f786d6c2076657273696f]
 
-20/20 checks passed
+36/36 checks passed
 exit code: 0
