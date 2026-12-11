@@ -1,0 +1,53 @@
+MUTATION / FAIL-BEFORE EVIDENCE — Work Item A8 (contrast matrix and the Joker palette)
+====================================================================================
+Suite: tests/contrast_tests.py   (wired into tests/run_all.sh as `contrast`)
+
+PROBLEM: the contrast audit checked a handful of semantic combinations and never looked at
+the selection color, so the Joker preset's subtle text (#9d8aa9) on its selection color
+(#3d2a4f) measured 4.04:1 - below the 4.5:1 the audit uses for small text - and nothing
+reported it. There was also no way to see every foreground against every surface at once.
+
+FIXES: the selection color is now an audited surface; the settings dialog renders a full
+text-on-surface matrix (24 measured pairs for the active profile); the Joker's subtle text
+was lightened to #ab98b7 (4.81:1 on the selection color); and the selection colors of
+Porcelain Gold, Minimal, Clarity and Midnight were adjusted (with their two light presets'
+subtle text) so that every built-in preset clears 4.5:1 on every text-bearing surface.
+
+METHOD: the SAME test file was run twice, in real Chromium through tests/live_harness.py:
+  (a) against the parent commit's plugin source (git show HEAD:src/dat-theme-batman.js) -> FAIL
+  (b) against the fixed working-tree source                                                -> PASS
+
+---- (a) BEFORE the fix ------------------------------------------------------------------
+$ python3 tests/contrast_tests.py tests/_head_a8.js
+FAIL A8 the settings dialog renders a contrast matrix
+FAIL A8 the matrix includes the selection background
+FAIL A8 the matrix includes subtle text
+FAIL A8 subtle text on the selection color is measured
+PASS A8 no matrix cell fails
+FAIL A8 the contrast hooks did not complete
+     [Error("Page.evaluate: TypeError: Cannot read properties of undefined (reading 'ProfileStore')")]
+1/6 passed
+  -> there was no matrix at all, the runtime exposed no contrast module, and the weak
+     selection pairs were invisible.
+
+---- (b) AFTER the fix -------------------------------------------------------------------
+$ node --check src/dat-theme-batman.js && python3 tests/contrast_tests.py
+PASS A8 the settings dialog renders a contrast matrix  [24]
+PASS A8 the matrix includes the selection background
+PASS A8 the matrix includes subtle text
+PASS A8 subtle text on the selection color is measured  [[{'foreground': 'Subtle text', 'background': 'Selection', 'ratio': 4.81, 'pass': 'true'}]]
+PASS A8 subtle text on the selection color clears 4.5:1  [4.81]
+PASS A8 no matrix cell fails
+PASS A8 every built-in preset passes every measured contrast pair
+7/7 passed
+
+Measured minimum ratios per built-in preset (text / secondary text / subtle text against
+canvas, panels, elevated, the selection color and the veiled header/sidebar/chat/member
+panels; all >= 4.5:1):
+  builtin:porcelain-gold  9.80 / 5.11 / 4.60
+  builtin:midnight        9.61 / 6.53 / 4.65
+  builtin:minimal        11.50 / 4.51 / 4.79
+  builtin:clarity        10.08 / 5.24 / 4.54
+  builtin:batman         10.08 / 6.98 / 4.57
+  builtin:catwoman       11.35 / 7.61 / 4.63
+  builtin:joker          11.27 / 6.89 / 4.81

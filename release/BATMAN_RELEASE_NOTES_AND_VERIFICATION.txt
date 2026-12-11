@@ -2,8 +2,8 @@ Batman Theme - release notes and verification
 =============================================
 Version      : 4.2.1-beta.17.batman.4
 Plugin file  : dat-theme-batman.plugin.js (LF line endings)
-SHA-256      : 0ef146886c751db9bcadad0b8a05a01f7e28d66688361d757f9807fa70041dad
-Size         : 385,719 bytes
+SHA-256      : 4025d7695bf5c8a029c0219f848914db3b0e8cfb2ba90c2c7e93c8b923fb9037
+Size         : 390,557 bytes
 Install to   : %APPDATA%\BetterDiscord\plugins\dat-theme-batman.plugin.js
 Settings     : %APPDATA%\BetterDiscord\plugins\Dat Theme.config.json (name unchanged on purpose,
                so existing settings survive the upgrade)
@@ -46,6 +46,13 @@ WHAT CHANGED IN THIS RELEASE
      keeps the fixed gold outline and role="status", clips long messages, clamps the lifetime,
      shows at most three cards at a time, hides the portrait if it cannot be loaded, and owns
      its dismiss timer so disabling the theme leaves no timer behind.
+   - Contrast: the settings dialog now shows a full text-on-surface matrix (every foreground
+     against every background, with the measured ratio), the selection color is part of the
+     audited surfaces, and the Joker's subtle text was lightened from #9d8aa9 to #ab98b7
+     because it measured 4.04:1 on the selection color. The selection colors of the light
+     presets and of Midnight were adjusted (measured, not guessed) so that every built-in
+     preset now clears 4.5:1 for primary, secondary and subtle text on every text-bearing
+     surface, including the selection color.
    - The theme mute shortcut is now rebindable. Ctrl+Shift+M also toggles Discord's own mute, so
      the theme's binding is the persisted preference audioMuteShortcut: it defaults to
      Ctrl+Shift+M, can be changed in the settings UI, is repaired if invalid, and is added to the

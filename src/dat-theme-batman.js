@@ -1408,7 +1408,7 @@ code.inline, .hljs, pre code {
       colors: {
         canvas: '#e9f2fc', surface: '#fbfdff', elevated: '#ffffff', text: '#232a36',
         textSecondary: '#46556f', textSubtle: '#4d5c74', accent: '#4a73c6',
-        accentForeground: '#ffffff', selection: '#9bb8e6', border: '#c6d6ec',
+        accentForeground: '#ffffff', selection: '#c5d6f1', border: '#c6d6ec',
         status: '#ed4245', highlight: '#DDBB00'
       },
       veil: { header: 0.46, sidebar: 0.48, chat: 0.26, members: 0.40, friends: 0.28, user: 0.54 },
@@ -1419,7 +1419,7 @@ code.inline, .hljs, pre code {
       colors: {
         canvas: '#101722', surface: '#1a2433', elevated: '#243145', text: '#eef3fb',
         textSecondary: '#c0cbdb', textSubtle: '#9eacc0', accent: '#DDBB00',
-        accentForeground: '#151a23', selection: '#384b66', border: '#46566e',
+        accentForeground: '#151a23', selection: '#2e3f56', border: '#46566e',
         status: '#ff7378', highlight: '#DDBB00'
       },
       veil: { header: 0.58, sidebar: 0.58, chat: 0.55, members: 0.56, friends: 0.46, user: 0.66 },
@@ -1429,8 +1429,8 @@ code.inline, .hljs, pre code {
       id: 'builtin:minimal', kind: 'builtin', revision: '4.1.7', name: 'Minimal', mode: 'light',
       colors: {
         canvas: '#f6f7f9', surface: '#ffffff', elevated: '#fbfcfd', text: '#242831',
-        textSecondary: '#5f6672', textSubtle: '#646c78', accent: '#586a83',
-        accentForeground: '#ffffff', selection: '#a3b3c8', border: '#e0e4ea',
+        textSecondary: '#5f6672', textSubtle: '#5a6270', accent: '#586a83',
+        accentForeground: '#ffffff', selection: '#dbe4f0', border: '#e0e4ea',
         status: '#c7464a', highlight: '#DDBB00'
       },
       veil: { header: 0.48, sidebar: 0.50, chat: 0.28, members: 0.42, friends: 0.32, user: 0.56 },
@@ -1440,8 +1440,8 @@ code.inline, .hljs, pre code {
       id: 'builtin:clarity', kind: 'builtin', revision: '4.1.7', name: 'Clarity', mode: 'light',
       colors: {
         canvas: '#f1f7fe', surface: '#fafdff', elevated: '#ffffff', text: '#1c2c45',
-        textSecondary: '#3c587c', textSubtle: '#526b8d', accent: '#4269a8',
-        accentForeground: '#ffffff', selection: '#8fb0de', border: '#cddcef',
+        textSecondary: '#3c587c', textSubtle: '#4a6182', accent: '#4269a8',
+        accentForeground: '#ffffff', selection: '#cddcef', border: '#cddcef',
         status: '#d64a55', highlight: '#6d8fc2'
       },
       veil: { header: 0.48, sidebar: 0.50, chat: 0.28, members: 0.42, friends: 0.32, user: 0.56 },
@@ -1483,7 +1483,7 @@ code.inline, .hljs, pre code {
       id: 'builtin:joker', kind: 'builtin', timeLocked: true, revision: '4.2.1-batman.3', name: 'Joker', mode: 'dark',
       colors: {
         canvas: '#0d0710', surface: '#160d1b', elevated: '#1f1226', text: '#f5eefb',
-        textSecondary: '#c9b8d6', textSubtle: '#9d8aa9', accent: '#7dff4d',
+        textSecondary: '#c9b8d6', textSubtle: '#ab98b7', accent: '#7dff4d',
         accentForeground: '#071006', selection: '#3d2a4f', border: '#4a3559',
         status: '#ff5c5c', highlight: '#a855f7'
       },
@@ -2296,7 +2296,9 @@ code.inline, .hljs, pre code {
     const c = profile.colors, v = profile.veil;
     // Only include actual text-bearing surfaces: the base surface/elevated
     // surface and the real header/sidebar/chat/member panels at configured veils.
-    const surfaces = [c.surface, c.elevated];
+    // The selection color is included too: Discord paints selected rows with it,
+    // so text that only clears 4.5:1 on the panels can still fail on a selection.
+    const surfaces = [c.surface, c.elevated, c.selection];
     ['header', 'sidebar', 'chat', 'members'].forEach(function (key) {
       surfaces.push(compositeHex(c.canvas, c.elevated, v[key]));
     });
@@ -2448,6 +2450,48 @@ code.inline, .hljs, pre code {
   }
   const contrastAuditCache = new Map();
   function profileCacheKey(profile) { return JSON.stringify(profile) + '|performance:' + (appConfig && appConfig.preferences && appConfig.preferences.performanceMode ? '1' : '0'); }
+  // A full text-on-surface matrix for the active profile. The audit above checks
+  // semantic combinations; this shows every foreground against every surface, so a
+  // weak pair (for example subtle text on the selection color) cannot hide.
+  function buildContrastMatrixUncached(profile) {
+    const c = profile.colors;
+    const surfaces = profileContrastSurfaces(profile);
+    const foregrounds = [
+      { label: 'Primary text', color: c.text },
+      { label: 'Secondary text', color: c.textSecondary },
+      { label: 'Subtle text', color: c.textSubtle },
+      { label: 'Links', color: deriveAccessibleTextColor(c.accent, surfaces) },
+      { label: 'Status text', color: deriveAccessibleTextColor(c.status, surfaces) },
+      { label: 'Gold headings', color: deriveAccessibleHighlight(c.highlight, [c.surface, c.elevated, c.selection]) }
+    ];
+    const backgrounds = [
+      { label: 'Canvas', color: c.canvas },
+      { label: 'Panels', color: c.surface },
+      { label: 'Elevated', color: c.elevated },
+      { label: 'Selection', color: c.selection }
+    ];
+    const cells = [];
+    foregrounds.forEach(function (fg) {
+      backgrounds.forEach(function (bg) {
+        const ratio = contrastRatio(fg.color, bg.color);
+        cells.push({
+          foreground: fg.label, foregroundColor: fg.color,
+          background: bg.label, backgroundColor: bg.color,
+          ratio: ratio, pass: ratio >= 4.5
+        });
+      });
+    });
+    return cells;
+  }
+  const contrastMatrixCache = new Map();
+  function buildContrastMatrix(profile) {
+    const key = profileCacheKey(profile);
+    if (contrastMatrixCache.has(key)) return contrastMatrixCache.get(key);
+    const result = deepFreeze(buildContrastMatrixUncached(profile));
+    contrastMatrixCache.set(key, result);
+    if (contrastMatrixCache.size > 24) contrastMatrixCache.delete(contrastMatrixCache.keys().next().value);
+    return result;
+  }
   function buildContrastAudit(profile) {
     const key = profileCacheKey(profile);
     if (contrastAuditCache.has(key)) return contrastAuditCache.get(key);
@@ -2762,6 +2806,55 @@ code.inline, .hljs, pre code {
     const failures = measured.filter(function (item) { return !item.pass; });
     node.textContent = 'Known-pair contrast (' + measured.length + ' measured; ' + unverified.length + ' unverified): ' +
       (failures.length ? failures.length + ' fixed combinations need attention · ' : 'measured combinations pass; derived colors shown as adjusted · ') + formatContrastSummary(profile);
+    renderContrastMatrix(profile);
+  }
+  function renderContrastMatrix(profile) {
+    if (!settingsOverlay) return;
+    const host = settingsOverlay.querySelector('#dt-contrast-matrix');
+    if (!host) return;
+    const cells = buildContrastMatrix(profile);
+    const backgrounds = [];
+    cells.forEach(function (cell) { if (backgrounds.indexOf(cell.background) === -1) backgrounds.push(cell.background); });
+    const foregrounds = [];
+    cells.forEach(function (cell) { if (foregrounds.indexOf(cell.foreground) === -1) foregrounds.push(cell.foreground); });
+    const failing = cells.filter(function (cell) { return !cell.pass; });
+    const table = document.createElement('table');
+    table.className = 'dt-contrast-table';
+    const head = document.createElement('tr');
+    const corner = document.createElement('th');
+    corner.textContent = 'Text \\ background';
+    head.appendChild(corner);
+    backgrounds.forEach(function (label) {
+      const th = document.createElement('th');
+      th.textContent = label;
+      head.appendChild(th);
+    });
+    table.appendChild(head);
+    foregrounds.forEach(function (label) {
+      const row = document.createElement('tr');
+      const th = document.createElement('th');
+      th.textContent = label;
+      row.appendChild(th);
+      backgrounds.forEach(function (background) {
+        const cell = cells.filter(function (item) { return item.foreground === label && item.background === background; })[0];
+        const td = document.createElement('td');
+        if (cell) {
+          td.textContent = cell.ratio.toFixed(2) + ':1 ' + (cell.pass ? '\u2713' : '\u26A0');
+          td.setAttribute('data-foreground', cell.foreground);
+          td.setAttribute('data-background', cell.background);
+          td.setAttribute('data-ratio', cell.ratio.toFixed(2));
+          td.setAttribute('data-pass', cell.pass ? 'true' : 'false');
+          td.title = cell.foregroundColor + ' on ' + cell.backgroundColor;
+        }
+        row.appendChild(td);
+      });
+      table.appendChild(row);
+    });
+    const caption = document.createElement('p');
+    caption.className = 'dt-small';
+    caption.textContent = 'Contrast matrix: ' + cells.length + ' text-on-surface pairs, ' + failing.length +
+      ' below 4.5:1.' + (failing.length ? ' Failing: ' + failing.map(function (cell) { return cell.foreground + ' on ' + cell.background; }).join(', ') + '.' : '');
+    host.replaceChildren(table, caption);
   }
 
   function isBlockedWallpaperHostname(hostname) {
@@ -3923,6 +4016,7 @@ code.inline, .hljs, pre code {
     get config() { return appConfig; },
     getProfile: getProfile,
     getActive: getActiveProfile,
+    listBuiltIn: function () { return Object.keys(BUILTIN_PROFILES).map(function (id) { return BUILTIN_PROFILES[id]; }); },
     setActive: function (id) {
       const target = getProfile(id);
       if (!target || target.timeLocked) return false;
@@ -4458,7 +4552,7 @@ code.inline, .hljs, pre code {
          <div class="dt-section"><h3>Transitions, sounds, and Alfred notices</h3><div class="dt-grid"><label class="dt-field"><span><input id="dt-effects-enabled" type="checkbox"> Bat-signal and cape transition effects</span></label><label class="dt-field"><span><input id="dt-audio-muted" type="checkbox"> Mute theme sounds</span></label><label class="dt-field">Theme volume<input id="dt-audio-volume" type="range" min="0" max="100" step="1" value="40"></label><label class="dt-field"><span><input id="dt-alfred-notifications" type="checkbox"> Alfred-style notices for this theme</span></label></div><div class="dt-actions"><label class="dt-field">Mute toggle shortcut<input id="dt-audio-mute-shortcut" type="text" maxlength="40" aria-label="Theme sound mute keyboard shortcut"></label><button id="dt-audio-mute-shortcut-save" type="button">Save mute shortcut</button></div><p class="dt-small" id="dt-audio-mute-help">Current mute shortcut: Ctrl+Shift+M. This is rebindable; Ctrl+Shift+M can also toggle Discord's own mute, so change it here if the two clash.</p><p class="dt-small">Effects and sounds play when a time-locked mode starts. Sounds are short synthesized placeholders that respect the volume and mute settings. Alfred restyles this theme's own messages only; Discord's own notifications are never intercepted.</p></div>
          <div class="dt-section"><h3>Contextual customization</h3><p id="dt-context-assignment-label" class="dt-small"></p><div class="dt-grid"><label class="dt-field">Assigned base profile<select id="dt-context-profile"></select></label></div><label class="dt-field">Sparse overrides JSON<textarea id="dt-context-overrides" rows="5" spellcheck="false" placeholder='{"colors":{"accent":"#4a73c6"},"veil":{"chat":0.4},"wallpaper":{"dim":0.2}}'></textarea></label><p class="dt-small">Only supplied fields replace the assigned profile. Allowed sections: colors, veil, wallpaper. Leave overrides as {} for none. Server profiles inherit across channels, threads, forums, voice, and stage views; DM profiles use the conversation channel ID.</p><div class="dt-actions"><button id="dt-context-save" type="button">Save context assignment</button><button id="dt-context-remove" type="button">Remove assignment</button></div><p id="dt-context-warning" class="dt-small dt-warning" role="status"></p></div>
         <div class="dt-section"><h3>Profile share codes</h3><div class="dt-actions"><button id="dt-share-create" type="button">Create code for editor profile</button></div><label class="dt-field">Share code output<input id="dt-share-output" type="text" readonly></label><label class="dt-field">Paste a dtp1: share code<textarea id="dt-share-input" rows="3" spellcheck="false"></textarea></label><div class="dt-actions"><button id="dt-share-preview" type="button">Validate and preview</button><button id="dt-share-import" type="button" disabled>Import profile</button></div><label class="dt-field"><span><input id="dt-share-allow-wallpaper" type="checkbox"> Allow this import to use and load its wallpaper URL</span></label><p id="dt-share-preview-text" class="dt-small" aria-live="polite">Share codes contain no account, guild, channel, or assignment data. Wallpaper URLs are never fetched during validation or preview.</p></div>
-        <div class="dt-section"><h3>Colors</h3><div class="dt-grid" id="dt-colors"></div><p class="dt-small" id="dt-contrast" aria-live="polite"></p><div id="dt-preview" style="margin-top:10px;padding:14px;border-radius:10px;border:1px solid #bdc9da"><strong>Preview message</strong><p>This is an example of profile text and surface colors.</p><button type="button">Accent button</button></div><p class="dt-small">Contrast feedback covers known solid color pairs only. Text over arbitrary wallpaper images is not measured.</p></div>
+        <div class="dt-section"><h3>Colors</h3><div class="dt-grid" id="dt-colors"></div><p class="dt-small" id="dt-contrast" aria-live="polite"></p><div id="dt-contrast-matrix"></div><div id="dt-preview" style="margin-top:10px;padding:14px;border-radius:10px;border:1px solid #bdc9da"><strong>Preview message</strong><p>This is an example of profile text and surface colors.</p><button type="button">Accent button</button></div><p class="dt-small">Contrast feedback covers known solid color pairs only. Text over arbitrary wallpaper images is not measured.</p></div>
         <div class="dt-section"><h3>Wallpaper</h3><label class="dt-field">Direct HTTPS image URL<input id="dt-wallpaper-url" type="url" placeholder="https://example.com/background.jpg" autocomplete="url"></label><p id="dt-wallpaper-url-status" class="dt-small" aria-live="polite"></p><div class="dt-actions" style="margin-top:10px"><button id="dt-wallpaper-apply" type="button">Apply image link</button><button id="dt-wallpaper-cancel" type="button" disabled>Cancel loading</button><button id="dt-wallpaper-reset" type="button">Use profile default background</button></div><p class="dt-small">Use a direct HTTPS image link, not a webpage. Desktop wallpaper requests use HTTPS without Discord account cookies or referrer headers. Redirects are not followed automatically; each destination is checked before the next request. Public-looking HTTPS hostnames only; IP literals, local/reserved names, nonstandard ports, unsafe redirects, and more than three redirect hops are rejected. DNS rebinding mitigation: all DNS answers are checked for public IPv4/IPv6 addresses and only the vetted result is passed to the HTTPS socket. This still depends on the desktop runtime honoring Node’s lookup option; live host verification is pending. Downloads are limited to 8 MB. Static PNG, single-frame GIF, non-animated WebP, BMP, JPEG and eligible AVIF are supported. Animated PNG/APNG, multi-frame GIF, animated WebP, AVIF sequences, and AVIF grid/overlay/identity-derived images are rejected before browser decoding. Image limits are 8,192 pixels per side and 16 megapixels. AVIF limits are based on declared ispe container dimensions; the AV1 coded sequence header is not independently parsed, so malicious AVIF streams may not be fully bounded by this metadata check. The desktop build does not use a direct-image fallback if Blob loading is blocked by Discord CSP. If the desktop HTTPS adapter is unavailable or safety checks fail, the previous wallpaper stays in place. Each load has a 15-second total limit and can be cancelled.</p><div class="dt-grid" id="dt-wallpaper-controls"></div><div class="dt-grid" id="dt-veils"></div></div>
         <div class="dt-section"><h3>Backup and restore</h3><div class="dt-actions"><button id="dt-export" type="button">Export configuration JSON</button><label class="dt-field">Import JSON<input id="dt-import" type="file" accept="application/json,.json"></label><button id="dt-restore-backup" type="button">Restore pre-import backup</button></div><p class="dt-small">Exports include profiles, preferences, and assignments. Wallpaper URLs are included; external image files are not downloaded.</p><div id="dt-config-recovery" hidden><p id="dt-config-recovery-message" class="dt-warning" role="status"></p><div class="dt-actions"><button id="dt-export-recovery" type="button">Export original recovery copy</button><button id="dt-restore-load-recovery" type="button">Attempt to restore original copy</button><button id="dt-discard-config" type="button">Discard saved configuration and start fresh</button></div></div></div>
         <div class="dt-section"><h3>External fonts</h3><p id="dt-fonts-migration-notice" class="dt-small dt-warning" hidden>External fonts are now opt-in. If typography changed after updating, enable Load Google Fonts below. Otherwise Batman Theme uses local fallback fonts. <button id="dt-fonts-notice-dismiss" type="button">Dismiss</button></p><label class="dt-field"><span><input id="dt-google-fonts" type="checkbox"> Load Google Fonts</span></label><p class="dt-small">Disabled by default. When enabled, Discord contacts fonts.googleapis.com and fonts.gstatic.com for Zen Maru Gothic, DM Mono, and Fraunces. Otherwise Batman Theme uses the local fallback font stack.</p></div>
@@ -6077,6 +6171,7 @@ code.inline, .hljs, pre code {
   const WallpaperManager = Object.freeze({ set: setProfileWallpaper, validate: validateWallpaperUrl });
   const SettingsUI = Object.freeze({ open: openSettings, close: closeSettings, openPresetPalette: openPresetCommandPalette });
   const BackupManager = Object.freeze({ exportConfig: exportConfig, importConfigFile: importConfigFile });
+  const Contrast = Object.freeze({ audit: buildContrastAudit, matrix: buildContrastMatrix });
 
   const Runtime = Object.freeze({
     ensure: ensure,
@@ -6085,7 +6180,7 @@ code.inline, .hljs, pre code {
     registerTeardown: registerTeardown,
     requestRepair: scheduleRepair,
     notify: showAlfredToast,
-    modules: Object.freeze({ ProfileStore: ProfileStore, ThemeEngine: ThemeEngine, AppearanceController: AppearanceController, ContextResolver: ContextResolver, WallpaperManager: WallpaperManager, SettingsUI: SettingsUI, BackupManager: BackupManager })
+    modules: Object.freeze({ ProfileStore: ProfileStore, ThemeEngine: ThemeEngine, AppearanceController: AppearanceController, ContextResolver: ContextResolver, WallpaperManager: WallpaperManager, SettingsUI: SettingsUI, BackupManager: BackupManager, Contrast: Contrast })
   });
 
   registerTeardown('profile-store', flushConfigSave);
@@ -6307,6 +6402,7 @@ code.inline, .hljs, pre code {
     // The host asks the runtime to show a notice; without this the Alfred card was
     // unreachable and every theme message fell back to the plain Discord toast.
     notify: showAlfredToast,
+    modules: Runtime.modules,
     isInitialized: function () { return runtimeInitialized; },
     isPending: function () { return runtimeStartPending; },
     isBlockedByOwner: function () { return runtimeBlockedByOwner; }
