@@ -1,4 +1,4 @@
-# GENERATED 2026-12-11T01:18:30Z
+# GENERATED 2026-12-11T02:16:49Z
 $ python3 tests/effects_tests.py
 
 PASS A4 the bat-signal flash node is created with the effects enabled  [{'present': True, 'duration': 500, 'scales': ['scale(0.92)', 'scale(1)', 'scale(1.02)', 'scale(1.06)']}]

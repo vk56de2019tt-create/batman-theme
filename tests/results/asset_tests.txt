@@ -1,0 +1,20 @@
+# GENERATED 2026-12-11T02:16:49Z
+$ python3 tests/asset_tests.py
+
+PASS plugin references the published joker-gotham-cinematic.webp URL
+PASS assets\joker-gotham-cinematic.webp is tracked by git
+PASS joker-gotham-cinematic.webp exists  [49440 bytes]
+PASS joker-gotham-cinematic.webp is a RIFF/WEBP file
+PASS joker-gotham-cinematic.webp is within the 8 MiB download limit
+PASS joker-gotham-cinematic.webp is static (not animated WebP)
+PASS joker-gotham-cinematic.webp has usable dimensions  [1463x820]
+PASS plugin references the published alfred-pennyworth-comic-portrait.webp URL
+PASS assets\alfred-pennyworth-comic-portrait.webp is tracked by git
+PASS alfred-pennyworth-comic-portrait.webp exists  [46492 bytes]
+PASS alfred-pennyworth-comic-portrait.webp is a RIFF/WEBP file
+PASS alfred-pennyworth-comic-portrait.webp is within the 8 MiB download limit
+PASS alfred-pennyworth-comic-portrait.webp is static (not animated WebP)
+PASS alfred-pennyworth-comic-portrait.webp has usable dimensions  [374x567]
+
+14/14 checks passed
+exit code: 0
