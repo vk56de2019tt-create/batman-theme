@@ -1,0 +1,39 @@
+Batman Theme - live Joker locked-window verification
+=================================================
+captured_at     : 2026-12-11T02:34:20.850505-06:00
+discord         : 1.0.9273 (real stable renderer)
+plugin_sha256   : fccf0f99825f79a0260692e6dd3840b9a5b9ef1a839417f009e2696d4387f0a5
+scope           : read-only inspection of the active 02:00-03:00 Joker window;
+                  this report does not claim an observed opening-boundary timestamp.
+
+Checks:
+PASS source_release_installed_byte_identical
+PASS theme_enabled_and_initialized
+PASS owner_marker_correct
+PASS four_managed_styles_present
+PASS joker_locked_window_active
+PASS joker_window_range_exact
+PASS joker_reason_exact
+PASS joker_profile_exact
+PASS joker_hosted_source_exact
+PASS joker_palette_exact
+PASS joker_computed_palette_exact
+PASS rendered_wallpaper_is_blob
+PASS rendered_wallpaper_asset_exact
+PASS gold_outline_preserved
+PASS transition_timer_active
+PASS transition_timer_targets_window_end
+PASS no_console_errors
+PASS no_page_errors
+PASS no_window_errors
+
+Live state:
+  lockedWindow='joker'; range='02:00-03:00'; reason='Time-locked: Joker (until 03:00)'
+  effectiveProfile=builtin:joker; timerActive=True; nextTransition=2026-12-11T09:00:00.000Z
+  palette canvas/accent/highlight=#0d0710/#7dff4d/#a855f7
+  hosted source=https://raw.githubusercontent.com/vk56de2019tt-create/batman-theme/main/assets/joker-gotham-cinematic.webp
+  rendered wallpaper=url("blob:https://discord.com/726a9562-9447-4ad4-a026-42696f4d5282")
+  rendered bytes/type/dimensions=49440/image/webp/1463x820
+  rendered SHA-256=8f0a85f3a7512f12faf6274d18912272c0bf09ccd1e9f7e64f355513fad42c56
+  outline=#C9A400
+  resource entries=0; console/page/window errors=0/0/0

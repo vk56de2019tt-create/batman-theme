@@ -144,6 +144,10 @@ Live Discord 1.0.9273            PASS (custom Blob bytes/dimensions/hash, fail-c
 Live locked boundary             PASS (Catwoman activated automatically 450 ms after local
                                   midnight; exact window/profile/palette; hosted artwork request
                                   count 0; Alfred notice/effects observed; 0 runtime errors)
+Live Joker locked window         PASS (real 02:00-03:00 window active; exact window/profile/palette;
+                                  hosted Joker source; rendered 49,440-byte image/webp, 1463x820,
+                                  SHA-256 8f0a85f3a7512f12faf6274d18912272c0bf09ccd1e9f7e64f355513fad42c56;
+                                  gold outline preserved; active end timer; 0 runtime errors)
 Live production renderer profile PASS (60 s idle, non-buffered interval observer, 0 long tasks,
                                   +0 DOM nodes, +6 event listeners, +0.835 MiB JS heap,
                                   16.90 ms p95 frame time, 1.735 s renderer CPU)
@@ -157,14 +161,17 @@ tests/perf_budget.py           PASS 18/18 (30 s idle per revision)
 
 Environment, commands and the raw output are in tests/results/. The real-renderer
 wallpaper/lifecycle evidence is in tests/results/LIVE_RENDERER_TRANSPORT.txt. The real local-
-midnight boundary evidence is in tests/results/LIVE_LOCKED_BOUNDARY.txt, and the production
-renderer profile is in tests/results/LIVE_RENDERER_PROFILE.txt.
+midnight boundary evidence is in tests/results/LIVE_LOCKED_BOUNDARY.txt, the live Joker-window
+state evidence is in tests/results/LIVE_JOKER_WINDOW.txt, and the production renderer profile is
+in tests/results/LIVE_RENDERER_PROFILE.txt.
 
 NOT VERIFIED
 ------------
-* The live locked-window observation covered the real 00:00 Catwoman opening. The 02:00 Joker
-  opening remains covered by the automated window-resolution/scheduling tests but has not been
-  observed across a live 02:00 boundary.
+* The live opening-boundary observation covered the real 00:00 Catwoman opening. The active
+  02:00-03:00 Joker window was independently verified in the real renderer after that boundary,
+  including its effective profile, palette, hosted artwork bytes and end timer, but the 02:00
+  opening transition itself was not captured by a live boundary observer. The 02:00 opening remains
+  covered by the automated window-resolution/scheduling tests.
 * The production renderer profile measures one 60-second idle interval in one real stable
   Discord renderer. It is not a guarantee of frame rate or memory use on every Discord build,
   operating system, display or future session.
